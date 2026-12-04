@@ -180,12 +180,10 @@ const BillTVL = sequelizeTVL.define('blXbilling', {
     allowNull: false,
     comment: 'Billing Type: R = Reservation/issued bill, C = Cancellation document'
   },
-  bl_entry_no_sequential: {
-    type: DataTypes.STRING(30),
-    allowNull: true,
-    comment: 'Generated: FY-format bill number, NULL for legacy numbers (unique index target)',
-    readOnly: true
-  },
+  // bl_entry_no_sequential is a STORED generated column (FY-format copy of
+  // bl_entry_no, unique-indexed). It is deliberately not a model attribute:
+  // Sequelize 6 only excludes timestamps from INSERT, so any attribute listed
+  // here would be sent back on bill copy/merge and rejected by MySQL (error 3105).
   bl_original_bill_id: {
     type: DataTypes.BIGINT,
     allowNull: true,
@@ -195,6 +193,16 @@ const BillTVL = sequelizeTVL.define('blXbilling', {
     type: DataTypes.TEXT,
     allowNull: true,
     comment: 'Reason recorded when a bill is cancelled'
+  },
+  srv_chg_2: {
+    type: DataTypes.DECIMAL(10, 2),
+    defaultValue: 0,
+    comment: 'SCPA / VIP charges under ministry quota (already included in service charge)'
+  },
+  railway_deduction: {
+    type: DataTypes.DECIMAL(10, 2),
+    defaultValue: 0,
+    comment: 'Amount deducted by railway on cancellation'
   },
   bl_passenger_ids: {
     type: DataTypes.JSON,
@@ -235,6 +243,26 @@ const BillTVL = sequelizeTVL.define('blXbilling', {
     type: DataTypes.STRING(100),
     allowNull: true,
     comment: 'Special Tracking ID for Client Organizations'
+  },
+  bl_ticket_type: {
+    type: DataTypes.STRING(20),
+    allowNull: true,
+    comment: 'Ticket type (NORMAL, TATKAL, …)'
+  },
+  bl_payment_account: {
+    type: DataTypes.STRING(50),
+    allowNull: true,
+    comment: 'Ledger account the payment is booked against'
+  },
+  bl_remarks: {
+    type: DataTypes.TEXT,
+    allowNull: true,
+    comment: 'Free-text remarks entered on the bill'
+  },
+  bl_charge_snapshot: {
+    type: DataTypes.JSON,
+    allowNull: true,
+    comment: 'Charges applied at billing time: category, class, rows, base, amounts, config source'
   },
   is_reconciled: {
     type: DataTypes.TINYINT(1),

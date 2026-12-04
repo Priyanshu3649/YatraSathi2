@@ -107,7 +107,8 @@ class ReceiptController {
         rc_ref_number, 
         rc_bank_account,
         rc_narration,
-        utr_number
+        utr_number,
+        rc_discount_input
       } = req.body;
       
       try {
@@ -128,12 +129,26 @@ class ReceiptController {
       
       const entryNo = this.generateEntryNo('RC');
       
+      const baseAmount = parseFloat(rc_amount) || 0;
+      const rawDiscount = rc_discount_input !== undefined && rc_discount_input !== null ? String(rc_discount_input).trim() : '';
+      let discountAmount = 0;
+      if (rawDiscount.endsWith('%')) {
+        const pct = parseFloat(rawDiscount.slice(0, -1)) || 0;
+        discountAmount = Math.round(((baseAmount * pct) / 100) * 100) / 100;
+      } else if (rawDiscount !== '') {
+        discountAmount = Math.round((parseFloat(rawDiscount) || 0) * 100) / 100;
+      }
+      discountAmount = Math.max(0, Math.min(discountAmount, baseAmount));
+      const netAmount = Math.round((baseAmount - discountAmount) * 100) / 100;
+
       const receipt = await Receipt.create({
         rc_entry_no: entryNo,
         rc_date: new Date(),
         rc_customer_name,
         rc_customer_phone,
-        rc_amount: parseFloat(rc_amount) || 0,
+        rc_amount: netAmount,
+        rc_discount_input: rawDiscount || null,
+        rc_discount_amount: discountAmount,
         rc_payment_mode,
         rc_ref_number,
         rc_bank_account,

@@ -51,9 +51,9 @@ const BILL_EDITABLE_FIELDS = {
   trainNumber: 'bl_train_no',
   reservationClass: 'bl_class',
   pnrNumbers: 'bl_pnr',
-  seatsAlloted: 'bl_seats_allocated',
+  seatsAlloted: 'bl_seats_reserved',
   ticketType: 'bl_ticket_type',
-  cancellationCharges: 'bl_cancellation_charge',
+  cancellationCharges: 'total_cancel_charges',
   platformFees: 'bl_platform_fee',
   miscCharges: 'bl_misc_charges',
   deliveryCharges: 'bl_delivery_charge',
@@ -62,8 +62,9 @@ const BILL_EDITABLE_FIELDS = {
   gstType: 'bl_gst_type',
   railwayFare: 'bl_railway_fare',
   serviceCharges: 'bl_service_charge',
-  remarks: 'bl_comments',
-  paymentAccount: 'bl_payment_account'
+  remarks: 'bl_remarks',
+  paymentAccount: 'bl_payment_account',
+  specialId: 'bl_special_id'
 };
 
 const BILL_EDITABLE_DATE_FIELDS = {
@@ -182,7 +183,7 @@ async function getBillPassengers(bill) {
 
 
 async function getBillPrintPayload(bill, booking, user) {
-  const [company, passengers, receiptEntries, journalEntries, auditLogs] = await Promise.all([
+  const [company, passengers, receiptEntries, journalEntries, auditLogs, originalBill] = await Promise.all([
     getBillingCompany(user),
     getBillPassengers(bill),
     Receipt.findAll({
@@ -214,7 +215,11 @@ async function getBillPrintPayload(bill, booking, user) {
         record_id: String(bill.bl_id)
       },
       order: [['change_timestamp', 'DESC']]
-    })
+    }),
+    // A cancellation document prints against the reservation it reverses.
+    bill.bl_original_bill_id
+      ? BillTVL.findByPk(bill.bl_original_bill_id, { attributes: ['bl_bill_no'] })
+      : null
   ]);
 
   // Fetch customer details from cuXcustomer
@@ -259,8 +264,10 @@ async function getBillPrintPayload(bill, booking, user) {
   const refundAmount = parseAmount(bill.refund_amount);
 
   // Requirement: Only show railway fare and rest all under service charge (single combined field)
-  // e.g. Railway fare 1800, service charge 250, station boy incentive 350 -> Service charge = 600
-  const combinedServiceCharges = baseServiceCharge + sbIncentive + platformFees + miscCharges + deliveryCharges + surcharge - discount;
+  // e.g. Railway fare 1800, service charge 250, platform fee 50 -> Service charge = 300
+  // Station Boy Incentive is deliberately not added: it is already inside the
+  // service charge and is what we pay the station boy out of it.
+  const combinedServiceCharges = baseServiceCharge + platformFees + miscCharges + deliveryCharges + surcharge - discount;
   const subtotal = baseAmount + combinedServiceCharges;
 
   // Handle GST: if bl_gst was stored as rate <= 28 and not amount, calculate amount; if 0, tax is 0
@@ -275,7 +282,10 @@ async function getBillPrintPayload(bill, booking, user) {
   }
 
   const calculatedTotal = subtotal + taxAmount;
-  const totalAmount = parseAmount(bill.bl_total_amount) > 0 ? parseAmount(bill.bl_total_amount) : calculatedTotal;
+  // A cancellation document carries a negative total, so the stored amount is used
+  // whenever it is set - including when it is below zero.
+  const storedTotal = parseAmount(bill.bl_total_amount);
+  const totalAmount = storedTotal !== 0 ? storedTotal : calculatedTotal;
   
   // Calculate paid amount from receipts
   const receiptTotal = receiptEntries.reduce((sum, receipt) => sum + parseAmount(receipt.rc_amount), 0);
@@ -296,6 +306,31 @@ async function getBillPrintPayload(bill, booking, user) {
     igst: isIntraState ? 0 : taxAmount,
     rate: rawGst <= 28 && rawGst > 0 ? rawGst : 18
   };
+
+  // Credit/Debit columns for the printed bill, cash view: what the customer pays us
+  // is Credit, what we hand back is Debit. Built once here so the PDF and the
+  // browser print cannot drift apart.
+  const isCancellationDoc = (bill.bl_billing_type || 'R') === 'C';
+  const fareReversed = Math.abs(baseAmount);
+  const railwayCancelCharge = parseAmount(bill.bl_railway_cancellation_charge);
+  const agentCancelCharge = parseAmount(bill.bl_agent_cancellation_charge);
+
+  const chargeLines = isCancellationDoc
+    ? [
+        { label: 'RAILWAY FARE REVERSED', credit: 0, debit: round2(fareReversed) },
+        { label: 'CANCEL CHARGE (RAILWAY)', credit: round2(railwayCancelCharge), debit: 0 },
+        { label: 'CANCEL CHARGE (AGENT)', credit: round2(agentCancelCharge), debit: 0 }
+      ]
+    : [
+        { label: 'RAILWAY FARE', credit: round2(baseAmount), debit: 0 },
+        { label: 'SERVICE CHARGE', credit: round2(combinedServiceCharges), debit: 0 },
+        { label: 'GST / IGST', credit: round2(taxAmount), debit: 0 }
+      ];
+
+  const creditTotal = round2(chargeLines.reduce((sum, line) => sum + line.credit, 0));
+  const debitTotal = round2(chargeLines.reduce((sum, line) => sum + line.debit, 0));
+  // Negative net means the company owes the customer (refund payable on a credit note).
+  const netCreditDebit = round2(creditTotal - debitTotal);
 
   // UPI Logic
   const upiId = 'anmoltravels@upi'; // Default UPI ID
@@ -330,6 +365,9 @@ async function getBillPrintPayload(bill, booking, user) {
     bill: {
       billId: bill.bl_id,
       billNumber: bill.bl_bill_no || `BILL-${bill.bl_id}`,
+      billingType: bill.bl_billing_type || 'R',
+      againstBillNo: originalBill?.bl_bill_no || null,
+      specialId: bill.bl_special_id || null,
       date: bill.bl_bill_date || bill.bl_billing_date,
       status: bill.bl_status || bill.status || 'ACTIVE',
       placeOfSupply: customerDetails.state || companyState,
@@ -376,6 +414,12 @@ async function getBillPrintPayload(bill, booking, user) {
       surcharge: surcharge,
       discount: discount,
       tax: taxAmount || 0,
+      chargeLines: chargeLines,
+      creditTotal: creditTotal,
+      debitTotal: debitTotal,
+      netCreditDebit: netCreditDebit,
+      isCancellationDoc: isCancellationDoc,
+      sbIncentivePaidOut: sbIncentive,
       total: totalAmount || (baseAmount + combinedServiceCharges + taxAmount),
       paid: paidAmount || 0,
       balance: balanceAmount || 0,
@@ -521,6 +565,7 @@ const createBill = async (req, res) => {
       advanceAmount,
       paymentMode,
       paymentReference,
+      paymentAccount,
       enteredBy
     } = req.body;
 
@@ -616,8 +661,10 @@ const createBill = async (req, res) => {
       });
       const finalBillNumber = issued.billNumber;
       
+      // Station Boy Incentive is our share of the service charge that we pay out to
+      // the station boy, not an extra line billed to the customer, so it stays out
+      // of the total. It is still stored and shown for the station boy ledger.
       let calculatedTotal = parseFloat(railwayFare) || 0;
-      calculatedTotal += parseFloat(stationBoyIncentive) || 0;
       calculatedTotal += parseFloat(finalServiceCharge) || 0;
       calculatedTotal += parseFloat(platformFees) || 0;
       
@@ -629,8 +676,8 @@ const createBill = async (req, res) => {
       calculatedTotal += finalGst;
       
       calculatedTotal += parseFloat(miscCharges) || 0;
-      calculatedTotal += parseFloat(deliveryCharges) || 0;
-      calculatedTotal += parseFloat(surcharge) || 0;
+      // Note: deliveryCharges, surcharge (SBI), and srvChg2 (SCPA) are already included in serviceCharge,
+      // so they are NOT added to calculatedTotal.
       
       // Apply discount
       calculatedTotal -= parseFloat(discount) || 0;
@@ -678,6 +725,7 @@ const createBill = async (req, res) => {
         bl_railway_fare: railwayFare || 0,
         bl_sb_incentive: stationBoyIncentive || 0,
         bl_service_charge: finalServiceCharge || 0,
+        srv_chg_2: parseFloat(req.body.srvChg2 ?? req.body.srv_chg_2) || 0,
         bl_platform_fee: platformFees || 0,
         bl_misc_charges: miscCharges || 0,
         bl_delivery_charge: deliveryCharges || 0,
@@ -691,6 +739,9 @@ const createBill = async (req, res) => {
         bl_payment_mode: paymentMode || null,
         bl_payment_reference: paymentReference || null,
         bl_special_id: specialId || null,
+        bl_ticket_type: ticketType || null,
+        bl_payment_account: paymentAccount || null,
+        bl_remarks: remarks || null,
         bl_created_by: enteredBy ? convertUserIdToInt(enteredBy) : convertUserIdToInt(req.user.us_usid),
         // Standard audit fields
         entered_by: enteredBy ? convertUserIdToInt(enteredBy) : convertUserIdToInt(req.user.us_usid),
@@ -958,6 +1009,44 @@ const getAllBills = async (req, res) => {
     };
     
     const where = queryHelper.buildWhereClause(req.query, filterMap);
+
+    // Support inline column filters (bl_pnr, bl_customer_phone, bl_railway_fare, etc.)
+    const inlineLikeCols = [
+      'bl_bill_no', 'bl_sub_bill_no', 'bl_booking_id', 'bl_customer_name',
+      'bl_customer_phone', 'bl_from_station', 'bl_to_station', 'bl_ticket_type',
+      'bl_pnr', 'bl_gst_type', 'bl_station_boy', 'bl_train_no', 'bl_class',
+      'bl_payment_mode', 'bl_payment_account', 'bl_remarks'
+    ];
+    for (const col of inlineLikeCols) {
+      const val = req.query[col];
+      if (val !== undefined && val !== null && String(val).trim() !== '') {
+        where[col] = { [Op.like]: `%${String(val).trim()}%` };
+      }
+    }
+    const inlineExactOrNumCols = [
+      'bl_billing_type', 'bl_railway_fare', 'bl_service_charge', 'bl_surcharge',
+      'bl_delivery_charge', 'bl_total_amount', 'bl_gst', 'bl_discount'
+    ];
+    for (const col of inlineExactOrNumCols) {
+      const val = req.query[col];
+      if (val !== undefined && val !== null && String(val).trim() !== '') {
+        const trimmed = String(val).trim();
+        if (col === 'bl_billing_type') {
+          where[col] = trimmed;
+        } else {
+          where[col] = { [Op.like]: `%${trimmed}%` };
+        }
+      }
+    }
+    if (req.query.bl_billing_date) {
+      const d = String(req.query.bl_billing_date).trim();
+      if (d) {
+        where.bl_billing_date = {
+          [Op.gte]: new Date(`${d}T00:00:00`),
+          [Op.lte]: new Date(`${d}T23:59:59`)
+        };
+      }
+    }
     
     // Reconciliation filter
     const reconciliationStatus = req.query.reconciliationStatus || 'ACTIVE';
@@ -1363,9 +1452,7 @@ const updateBill = async (req, res) => {
       totalAmount += req.body.serviceCharges ? parseFloat(req.body.serviceCharges) : parseFloat(bill.bl_service_charge) || 0;
       totalAmount += req.body.platformFees ? parseFloat(req.body.platformFees) : parseFloat(bill.bl_platform_fee) || 0;
       
-      const sbIncentive = stationBoyIncentive !== undefined ? parseFloat(stationBoyIncentive) : parseFloat(bill.bl_sb_incentive) || 0;
-      totalAmount += sbIncentive;
-      
+      // Station Boy Incentive is excluded from the total; see createBill.
       totalAmount += gstVal;
 
       const misc = req.body.miscCharges !== undefined ? parseFloat(req.body.miscCharges) : parseFloat(bill.bl_misc_charges) || 0;
@@ -2321,6 +2408,44 @@ const getBillingStats = async (req, res) => {
       statusColumn: 'bl_status'
     };
     const where = queryHelper.buildWhereClause(req.query, filterMap);
+
+    // Support inline column filters (bl_pnr, bl_customer_phone, bl_railway_fare, etc.)
+    const inlineLikeCols = [
+      'bl_bill_no', 'bl_sub_bill_no', 'bl_booking_id', 'bl_customer_name',
+      'bl_customer_phone', 'bl_from_station', 'bl_to_station', 'bl_ticket_type',
+      'bl_pnr', 'bl_gst_type', 'bl_station_boy', 'bl_train_no', 'bl_class',
+      'bl_payment_mode', 'bl_payment_account', 'bl_remarks'
+    ];
+    for (const col of inlineLikeCols) {
+      const val = req.query[col];
+      if (val !== undefined && val !== null && String(val).trim() !== '') {
+        where[col] = { [Op.like]: `%${String(val).trim()}%` };
+      }
+    }
+    const inlineExactOrNumCols = [
+      'bl_billing_type', 'bl_railway_fare', 'bl_service_charge', 'bl_surcharge',
+      'bl_delivery_charge', 'bl_total_amount', 'bl_gst', 'bl_discount'
+    ];
+    for (const col of inlineExactOrNumCols) {
+      const val = req.query[col];
+      if (val !== undefined && val !== null && String(val).trim() !== '') {
+        const trimmed = String(val).trim();
+        if (col === 'bl_billing_type') {
+          where[col] = trimmed;
+        } else {
+          where[col] = { [Op.like]: `%${trimmed}%` };
+        }
+      }
+    }
+    if (req.query.bl_billing_date) {
+      const d = String(req.query.bl_billing_date).trim();
+      if (d) {
+        where.bl_billing_date = {
+          [Op.gte]: new Date(`${d}T00:00:00`),
+          [Op.lte]: new Date(`${d}T23:59:59`)
+        };
+      }
+    }
     
     const stats = await queryHelper.getAggregation(
       BillTVL, 
@@ -3018,20 +3143,19 @@ const cancelBillV2 = async (req, res) => {
       reason
     };
 
-    // 1. The cancellation keeps the reservation's bill number. Only the roster
-    //    and audit metadata move; the amounts as issued are never rewritten.
+    // 1. The reservation keeps the number it was issued with; only the roster and
+    //    audit metadata move, the amounts as issued are never rewritten.
     const cancellationReasonText = String(reason).trim();
     const cancelledByUser = String(req.user?.us_usid || bill.bl_created_by || '');
 
-    const existingDocs = await BillTVL.findAll({
-      where: { bl_original_bill_id: bill.bl_id },
-      attributes: ['bl_entry_no'],
+    // 2. The cancellation is a new generated bill: it draws the next serial number
+    //    from the same FY sequence as a reservation, inside this transaction so the
+    //    row lock also serialises concurrent cancellations.
+    const issuedCancellation = await billNumberService.issueBillNumber({
+      billDate: new Date(),
       transaction
     });
-    const cancellationEntryNo = billNumberService.nextCancellationEntryNo(
-      bill.bl_entry_no,
-      existingDocs.map((doc) => doc.bl_entry_no)
-    );
+    const cancellationEntryNo = issuedCancellation.billNumber;
 
     const auditLogEntry = {
       timestamp: new Date(),
@@ -3069,12 +3193,16 @@ const cancelBillV2 = async (req, res) => {
 
     await bill.save({ transaction });
 
-    // 2. Cancellation document: same bill number, type C, carrying the cancelled
+    // 3. Cancellation document: its own new bill number, type C, linked to the
+    //    reservation through bl_original_bill_id and carrying the cancelled
     //    passengers. Its total reverses only the refundable part of the railway
     //    fare, so reservation charges remain billed and are never refunded.
     const cancelledBill = await BillTVL.create({
       bl_entry_no: cancellationEntryNo,
-      bl_bill_no: bill.bl_bill_no,
+      bl_bill_no: cancellationEntryNo,
+      bl_special_id: bill.bl_special_id,
+      bl_ticket_type: bill.bl_ticket_type,
+      bl_payment_account: bill.bl_payment_account,
       bl_sub_bill_no: null,
       bl_booking_id: bill.bl_booking_id,
       bl_billing_date: new Date(),

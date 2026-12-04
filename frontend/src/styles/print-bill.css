@@ -188,19 +188,39 @@
   font-size: 0.85rem;
 }
 
-/* Financials */
-.dmb-fin-container {
-  display: flex;
-  justify-content: flex-end;
+/* Financials - Credit / Debit columns */
+.dmb-crdr-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
 }
 
-.dmb-fin-box {
-  width: 320px;
+.dmb-crdr-table th {
+  border-bottom: 1px solid #000000;
+  padding: 0.3rem 0.2rem;
+  font-weight: 800;
+  text-align: left;
 }
 
-.dmb-total-row {
+.dmb-crdr-table td {
+  padding: 0.28rem 0.2rem;
+}
+
+.dmb-crdr-table .dmb-crdr-amt {
+  width: 22%;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.dmb-crdr-table .dmb-crdr-total td {
+  border-top: 1px solid #000000;
+  border-bottom: 2px solid #000000;
   font-weight: 900;
-  font-size: 0.95rem;
+}
+
+.dmb-crdr-table .dmb-crdr-net td {
+  font-weight: 900;
+  font-size: 0.88rem;
 }
 
 /* Amount in words */

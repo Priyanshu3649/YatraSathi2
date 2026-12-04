@@ -162,30 +162,6 @@ function nextSubBillNumber(parentBillNo, existingSubBillNos = []) {
   throw new Error(`Bill ${base} already has the maximum number of sub-bills`);
 }
 
-/**
- * Entry number for a cancellation document. It keeps the parent bill number and
- * only the system suffix changes, so the reservation and its cancellation share
- * one bill number and stay traceable.
- */
-function nextCancellationEntryNo(parentEntryNo, existingEntryNos = []) {
-  const base = stripSubBillSuffix(String(parentEntryNo || '').trim());
-  if (!base) throw new Error('Cannot derive cancellation number without a bill number');
-
-  const taken = new Set(
-    existingEntryNos.filter(Boolean).map((value) => String(value).trim())
-  );
-
-  for (let index = 1; index <= 999; index += 1) {
-    const candidate = `${base}-C${index}`;
-    if (candidate.length > 30) {
-      throw new Error(`Bill number ${base} is too long to derive a cancellation entry number`);
-    }
-    if (!taken.has(candidate)) return candidate;
-  }
-
-  throw new Error(`Bill ${base} already has the maximum number of cancellation documents`);
-}
-
 module.exports = {
   DEFAULTS,
   getFinancialYearLabel,
@@ -194,6 +170,5 @@ module.exports = {
   issueBillNumber,
   nextSubBillSuffix,
   nextSubBillNumber,
-  nextCancellationEntryNo,
   stripSubBillSuffix
 };

@@ -105,7 +105,7 @@ const PrintBill = () => {
     cancellation = {}
   } = printData || {};
 
-  const isCancel = Boolean(cancellation?.isCancelled || bill.is_cancelled || bill.bl_status === 'CAN' || bill.status === 'CAN');
+  const isCancel = Boolean(cancellation?.isCancelled || bill.is_cancelled || bill.bl_status === 'CAN' || bill.status === 'CAN' || bill.billingType === 'C');
 
   const agencyName = (company.name || 'ANMOL TRAVELS').toUpperCase();
   const agencyAddress = company.address && company.address !== 'Address unavailable'
@@ -138,25 +138,16 @@ const PrintBill = () => {
   const trainNoStr = booking.trainNumber || bill.bl_train_no || '-';
   const classStr = (booking.reservationClass || bill.bl_class || '3A').toUpperCase();
   const pnrStr = booking.pnr || bill.bl_pnr || '-';
-  const statusStr = (bill.bl_pnrStatus || 'CNF').toUpperCase();
+  const statusStr = ((booking.pnrStatus || bill.bl_pnrStatus || 'CNF')).toUpperCase();
 
-  const fareAmt = Number(financials.railwayFare ?? bill.bl_railway_fare ?? 0);
-  const srvCharge = Number(
-    financials.serviceCharges !== undefined && financials.serviceCharges !== null
-      ? financials.serviceCharges
-      : (
-          Number(bill.bl_service_charge || 0) +
-          Number(bill.bl_sb_incentive || 0) +
-          Number(bill.bl_platform_fee || 0) +
-          Number(bill.bl_misc_charges || 0) +
-          Number(bill.bl_delivery_charge || 0) +
-          Number(bill.bl_surcharge || 0) -
-          Number(bill.bl_discount || 0)
-        )
-  );
-  const cancelCharge = Number(financials.cancellationCharges || bill.total_cancel_charges || 0);
-  const gstAmt = Number(financials.gstAmount || financials.gst || gst.igst || (gst.cgst * 2) || bill.bl_gst || 0);
-  const totalAmt = Number(financials.total || bill.bl_total_amount || (fareAmt + srvCharge + gstAmt));
+  // Credit = money the customer pays us, Debit = money we pay out. The line items
+  // come from the backend so the PDF and this page cannot disagree.
+  const chargeLines = financials.chargeLines || [];
+  const creditTotal = Number(financials.creditTotal || 0);
+  const debitTotal = Number(financials.debitTotal || 0);
+  const netCreditDebit = Number(financials.netCreditDebit ?? (creditTotal - debitTotal));
+  const netIsPayable = netCreditDebit < 0;
+  const totalAmt = Number(financials.total || bill.bl_total_amount || 0);
   const words = (financials.amountInWords || 'ZERO').toUpperCase();
 
   const paxList = passengers.length > 0
@@ -202,7 +193,7 @@ const PrintBill = () => {
               <div className="dmb-row"><span className="dmb-lbl">{isCancel ? 'CREDIT NO.' : 'BILL NO.'}</span><span>: {billNoVal}{isCancel ? ' (C)' : ''}</span></div>
               <div className="dmb-row"><span className="dmb-lbl">DATE</span><span>: {billDateVal}</span></div>
               <div className="dmb-row"><span className="dmb-lbl">ORDER BY</span><span>: {orderByVal}</span></div>
-              {isCancel && <div className="dmb-row"><span className="dmb-lbl">Agnst B.No.</span><span>: {bill.bl_original_bill_no || bill.originalBillNo || '-'}</span></div>}
+              {(bill.billingType === 'C' || isCancel) && <div className="dmb-row"><span className="dmb-lbl">Agnst B.No.</span><span>: {bill.againstBillNo || bill.bl_original_bill_no || bill.originalBillNo || '-'}</span></div>}
               <div className="dmb-row"><span className="dmb-lbl">POS</span><span>: {posVal}</span></div>
               <div className="dmb-row"><span className="dmb-lbl">Doc No.</span><span>: {bill.specialId || '-'}</span></div>
             </div>
@@ -250,20 +241,40 @@ const PrintBill = () => {
 
           <div className="dmb-divider"></div>
 
-          {/* Financials Breakdown */}
+          {/* Financials Breakdown - Credit / Debit columns */}
           <div className="dmb-fin-container">
-            <div className="dmb-fin-box">
-              {fareAmt > 0 && <div className="dmb-row"><span className="dmb-lbl">RAILWAY FARE</span><span className="dmb-val">: {fmt(fareAmt)}</span></div>}
-              {isCancel && cancelCharge > 0 && <div className="dmb-row"><span className="dmb-lbl">RAIL CANCL.</span><span className="dmb-val">: {fmt(cancelCharge)}</span></div>}
-              {srvCharge > 0 && <div className="dmb-row"><span className="dmb-lbl">SERV.CHARGE</span><span className="dmb-val">: {fmt(srvCharge)}</span></div>}
-              {gstAmt > 0 && <div className="dmb-row"><span className="dmb-lbl">IGST 18%</span><span className="dmb-val">: {fmt(gstAmt)}</span></div>}
-              <div className="dmb-row"><span className="dmb-lbl">ROUND_OFF</span><span className="dmb-val">: 0.00</span></div>
-              <div className="dmb-divider-sub"></div>
-              <div className="dmb-row dmb-total-row">
-                <span className="dmb-lbl">{isCancel ? 'NET CR. IN A/C' : 'NET DR IN A/C'}</span>
-                <span className="dmb-val">: {fmt(totalAmt)}</span>
-              </div>
-            </div>
+            <table className="dmb-crdr-table">
+              <thead>
+                <tr>
+                  <th>PARTICULARS</th>
+                  <th className="dmb-crdr-amt">CREDIT (IN)</th>
+                  <th className="dmb-crdr-amt">DEBIT (OUT)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {chargeLines.map((line, idx) => (
+                  <tr key={idx}>
+                    <td>{line.label}</td>
+                    <td className="dmb-crdr-amt">{Number(line.credit) > 0 ? fmt(line.credit) : '-'}</td>
+                    <td className="dmb-crdr-amt">{Number(line.debit) > 0 ? fmt(line.debit) : '-'}</td>
+                  </tr>
+                ))}
+                <tr className="dmb-crdr-total">
+                  <td>TOTAL</td>
+                  <td className="dmb-crdr-amt">{fmt(creditTotal)}</td>
+                  <td className="dmb-crdr-amt">{fmt(debitTotal)}</td>
+                </tr>
+                <tr className="dmb-crdr-net">
+                  <td>{netIsPayable ? 'NET DR IN A/C (REFUND PAYABLE)' : 'NET CR IN A/C (RECEIVABLE)'}</td>
+                  <td className="dmb-crdr-amt">{netIsPayable ? '-' : fmt(Math.abs(netCreditDebit))}</td>
+                  <td className="dmb-crdr-amt">{netIsPayable ? fmt(Math.abs(netCreditDebit)) : '-'}</td>
+                </tr>
+                <tr>
+                  <td>{isCancel ? 'CREDIT NOTE VALUE' : 'BILL AMOUNT'}</td>
+                  <td className="dmb-crdr-amt" colSpan="2">: {fmt(totalAmt)}</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
 
           <div className="dmb-divider"></div>

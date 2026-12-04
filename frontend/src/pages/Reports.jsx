@@ -24,7 +24,15 @@ const Reports = () => {
     startDate: '',
     endDate: '',
     customerId: '',
-    status: 'All'
+    status: 'All',
+    search: '',
+    stationBoy: '',
+    billType: 'All',
+    paymentMode: 'All',
+    minAmount: '',
+    maxAmount: '',
+    sortBy: 'date',
+    sortOrder: 'DESC'
   });
   
   const [groupBy, setGroupBy] = useState([]); // Array of strings: ['customer', 'status']
@@ -37,22 +45,32 @@ const Reports = () => {
   // Configuration for modules
   const MODULES = ['BILLING', 'BOOKINGS', 'CUSTOMERS', 'EMPLOYEES', 'PAYMENTS', 'RECEIPTS', 'JOURNALS'];
   const GROUP_OPTIONS = {
-    BILLING: ['customer', 'status', 'date'],
-    BOOKINGS: ['customer', 'status', 'travel_date', 'booking_no'],
-    CUSTOMERS: ['type', 'status', 'company'],
+    BILLING: ['customer', 'status', 'date', 'station_boy', 'bill_type', 'payment_mode', 'payment_account', 'class', 'train_no', 'gst_type'],
+    BOOKINGS: ['customer', 'status', 'travel_date', 'booking_no', 'train_no', 'class', 'from_station', 'to_station'],
+    CUSTOMERS: ['type', 'status', 'company', 'city'],
     EMPLOYEES: ['dept', 'status', 'role'],
-    PAYMENTS: ['mode', 'status', 'date'],
-    RECEIPTS: ['mode', 'status', 'customer', 'date'],
-    JOURNALS: ['status', 'date', 'debit_ledger']
+    PAYMENTS: ['mode', 'status', 'date', 'customer', 'bank_account'],
+    RECEIPTS: ['mode', 'status', 'customer', 'date', 'bank_account'],
+    JOURNALS: ['status', 'date', 'debit_ledger', 'credit_ledger']
   };
 
   const METRIC_OPTIONS = {
-    BILLING: ['SUM:amount', 'SUM:tax', 'SUM:net_amount', 'AVG:amount'],
-    BOOKINGS: ['SUM:fare', 'SUM:net_amount', 'SUM:passengers'],
-    PAYMENTS: ['SUM:amount'],
-    RECEIPTS: ['SUM:amount'],
-    JOURNALS: ['SUM:amount']
+    BILLING: ['SUM:amount', 'SUM:tax', 'SUM:net_amount', 'SUM:railway_fare', 'SUM:service_charge', 'AVG:amount', 'MIN:amount', 'MAX:amount', 'COUNT:records'],
+    BOOKINGS: ['SUM:fare', 'SUM:net_amount', 'SUM:passengers', 'AVG:fare', 'COUNT:records'],
+    CUSTOMERS: ['COUNT:records'],
+    EMPLOYEES: ['COUNT:records'],
+    PAYMENTS: ['SUM:amount', 'SUM:discount', 'AVG:amount', 'COUNT:records'],
+    RECEIPTS: ['SUM:amount', 'SUM:discount', 'AVG:amount', 'COUNT:records'],
+    JOURNALS: ['SUM:amount', 'COUNT:records']
   };
+
+  const SORT_OPTIONS = [
+    { value: 'date', label: 'Date' },
+    { value: 'amount', label: 'Amount' },
+    { value: 'net_amount', label: 'Net Amount' },
+    { value: 'customer', label: 'Customer' },
+    { value: 'status', label: 'Status' }
+  ];
 
   const formatSummaryValue = (key, value) => {
     if (value === null || value === undefined) return '-';
@@ -254,6 +272,54 @@ const Reports = () => {
               <select className="erp-input" name="periodType" value={filters.periodType} onChange={handleFilterChange}>
                 {['DAILY', 'MONTHLY', 'QUARTERLY', 'ANNUAL', 'CUSTOM'].map(p => <option key={p} value={p}>{p}</option>)}
               </select>
+            </div>
+            <div className="erp-form-group">
+              <label>Search</label>
+              <input type="text" className="erp-input" name="search" value={filters.search} onChange={handleFilterChange} placeholder="Name, Bill No, PNR..." />
+            </div>
+            <div className="erp-form-group">
+              <label>Bill Type</label>
+              <select className="erp-input" name="billType" value={filters.billType} onChange={handleFilterChange}>
+                <option value="All">All</option>
+                <option value="R">R - Reservation</option>
+                <option value="C">C - Cancellation</option>
+              </select>
+            </div>
+            <div className="erp-form-group">
+              <label>Payment Mode</label>
+              <select className="erp-input" name="paymentMode" value={filters.paymentMode} onChange={handleFilterChange}>
+                <option value="All">All</option>
+                <option value="CASH">CASH</option>
+                <option value="UPI">UPI</option>
+                <option value="BANK_TRANSFER">BANK TRANSFER</option>
+                <option value="CARD">CARD</option>
+                <option value="Cheque">Cheque</option>
+                <option value="Online">Online</option>
+              </select>
+            </div>
+            <div className="erp-form-group">
+              <label>Station Boy</label>
+              <input type="text" className="erp-input" name="stationBoy" value={filters.stationBoy} onChange={handleFilterChange} placeholder="e.g. YTSK" />
+            </div>
+            <div className="erp-form-group">
+              <label>Min Amount (₹)</label>
+              <input type="number" className="erp-input" name="minAmount" value={filters.minAmount} onChange={handleFilterChange} placeholder="0" />
+            </div>
+            <div className="erp-form-group">
+              <label>Max Amount (₹)</label>
+              <input type="number" className="erp-input" name="maxAmount" value={filters.maxAmount} onChange={handleFilterChange} placeholder="Any" />
+            </div>
+            <div className="erp-form-group">
+              <label>Sort By</label>
+              <div style={{ display: 'flex', gap: '4px' }}>
+                <select className="erp-input" name="sortBy" value={filters.sortBy} onChange={handleFilterChange}>
+                  {SORT_OPTIONS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
+                </select>
+                <select className="erp-input" name="sortOrder" value={filters.sortOrder} onChange={handleFilterChange} style={{ width: '80px' }}>
+                  <option value="DESC">DESC</option>
+                  <option value="ASC">ASC</option>
+                </select>
+              </div>
             </div>
             <div className="erp-form-group">
               <label>Field Grouping (Multi-level)</label>

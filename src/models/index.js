@@ -49,6 +49,8 @@ const CustomerMasterPassenger = require('./CustomerMasterPassenger');
 const MasterPassengerTVL = require('./MasterPassengerTVL');
 const Contra = require('./Contra');
 const Receipt = require('./Receipt');
+const CreditNote = require('./CreditNote');
+const DebitNote = require('./DebitNote');
 const Journal = require('./Journal');
 const ForensicAuditLog = require('./ForensicAuditLog');
 const ServiceCharge = require('./ServiceCharge');
@@ -321,6 +323,8 @@ module.exports = {
   ReportTemplate,
   Contra,
   Receipt,
+  CreditNote,
+  DebitNote,
   Journal,
   PermissionTVL,
   ForensicAuditLog,

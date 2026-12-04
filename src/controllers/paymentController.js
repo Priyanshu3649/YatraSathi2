@@ -209,7 +209,19 @@ class PaymentController {
       let totalCredit = 0;
       let balance = 0;
       
-      const amount = parseFloat(py_amount) || 0;
+      const baseAmount = parseFloat(py_amount) || 0;
+      const rawDiscount = req.body.py_discount_input !== undefined && req.body.py_discount_input !== null
+        ? String(req.body.py_discount_input).trim()
+        : '';
+      let discountAmount = 0;
+      if (rawDiscount.endsWith('%')) {
+        const pct = parseFloat(rawDiscount.slice(0, -1)) || 0;
+        discountAmount = Math.round(((baseAmount * pct) / 100) * 100) / 100;
+      } else if (rawDiscount !== '') {
+        discountAmount = Math.round((parseFloat(rawDiscount) || 0) * 100) / 100;
+      }
+      discountAmount = Math.max(0, Math.min(discountAmount, baseAmount));
+      const amount = Math.round((baseAmount - discountAmount) * 100) / 100;
       
       if (py_entry_type === 'Debit') {
         totalDebit = amount;
@@ -227,6 +239,8 @@ class PaymentController {
         py_customer_phone,
         py_cusid: customer ? customer.cu_cusid : null,  // Link to customer if available
         py_amount: amount,
+        py_discount_input: rawDiscount || null,
+        py_discount_amount: discountAmount,
         py_ref_number,
         py_bank_account,
         py_payment_mode: py_payment_mode || null,

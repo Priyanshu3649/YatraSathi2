@@ -711,8 +711,24 @@ const ReceiptForm = ({ onBack, autoFillData }) => {
               </div>
 
               <div className="erp-form-row-compact-2" style={{ marginTop: '10px' }}>
-                <div className="erp-form-group">
-                  <label className="erp-form-label" style={{ display: 'block', textAlign: 'left', marginBottom: '2px' }}>Payment Proof (Image)</label>
+                <div
+                  className="erp-form-group"
+                  onPaste={(e) => {
+                    if (!isEditing) return;
+                    const items = e.clipboardData?.items || [];
+                    for (let i = 0; i < items.length; i++) {
+                      if (items[i].type.startsWith('image/')) {
+                        const file = items[i].getAsFile();
+                        if (file) {
+                          e.preventDefault();
+                          setFormData(prev => ({ ...prev, payment_proof: file }));
+                          break;
+                        }
+                      }
+                    }
+                  }}
+                >
+                  <label className="erp-form-label" style={{ display: 'block', textAlign: 'left', marginBottom: '2px' }}>Payment Proof (Image - Upload or Paste Ctrl+V)</label>
                   <input 
                     type="file" 
                     name="payment_proof"
@@ -722,11 +738,28 @@ const ReceiptForm = ({ onBack, autoFillData }) => {
                     disabled={!isEditing}
                     accept="image/*"
                   />
+                  {formData.payment_proof && typeof formData.payment_proof !== 'string' && (
+                    <div style={{ marginTop: '4px', fontSize: '11px', color: '#16a34a' }}>
+                      Attached: {formData.payment_proof.name || 'Pasted image'}
+                    </div>
+                  )}
                   {selectedRecord?.attachment_path && (
                     <div style={{ marginTop: '5px', fontSize: '12px' }}>
                       <a href={selectedRecord.attachment_path} target="_blank" rel="noopener noreferrer">View Current Proof</a>
                     </div>
                   )}
+                </div>
+                <div className="erp-form-group">
+                  <label className="erp-form-label" style={{ display: 'block', textAlign: 'left', marginBottom: '2px' }}>Discount (₹ or % e.g. 25%)</label>
+                  <input
+                    type="text"
+                    name="rc_discount_input"
+                    className="erp-input"
+                    value={formData.rc_discount_input || ''}
+                    onChange={handleInputChange}
+                    placeholder="e.g. 100 or 25%"
+                    disabled={!isEditing}
+                  />
                 </div>
                 <div className="erp-form-group">
                   <label className="erp-form-label" style={{ display: 'block', textAlign: 'left', marginBottom: '2px' }}>Transaction Narration</label>

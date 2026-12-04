@@ -151,12 +151,34 @@ async function ensureSystemAuditActor() {
         'Technical actor for automated postings (nightly validation, advance auto-adjust). Cannot log in.',
         NOW(), NOW(), 'MIGRATION', 'MIGRATION')`
   );
-  console.log('   + SYSTEM audit actor created (inactive, no login)');
+  console.log(`   + SYSTEM audit actor created (inactive, no login)`);
+}
+
+// Append-only trail of every customer charge configuration save, so section 8's
+// "view configuration history" has somewhere to read from and a changed rate can
+// be traced back to who changed it and when.
+async function createChargeConfigHistoryTable() {
+  await sequelizeTVL.query(`
+    CREATE TABLE IF NOT EXISTS customer_charge_config_history (
+      id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+      customer_id VARCHAR(30) NOT NULL COMMENT 'cu_usid the configuration belongs to',
+      charge_category ENUM('RESERVATION','CANCELLATION') NOT NULL,
+      config_json JSON NOT NULL COMMENT 'Class-wise rows at the time of saving',
+      delivery_charge DECIMAL(10,2) NOT NULL DEFAULT 0,
+      remarks TEXT NULL,
+      is_active TINYINT(1) NOT NULL DEFAULT 1,
+      changed_by VARCHAR(30) NOT NULL,
+      changed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      KEY idx_ccch_customer (customer_id),
+      KEY idx_ccch_customer_category (customer_id, charge_category),
+      KEY idx_ccch_changed_at (changed_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+  console.log('   - customer_charge_config_history ready');
 }
 
 async function main() {
-  console.log('Bill numbering migration');
-  console.log('1. Sequence table');
+  console.log('Bill numbering migration');  console.log('1. Sequence table');
   await createSequenceTable();
 
   console.log('2. Billing columns');
@@ -207,6 +229,23 @@ async function main() {
 
   console.log('7. Forensic audit actor');
   await ensureSystemAuditActor();
+
+  console.log('8. Bill form columns and charge snapshot');
+  // The billing form posts ticket type, payment account and remarks, but the
+  // whitelist mapped them to columns that were never created, so Sequelize
+  // dropped them silently on every save.
+  await addColumn("bl_ticket_type", "VARCHAR(20) NULL COMMENT 'Ticket type (NORMAL, TATKAL, …)'");
+  await addColumn("bl_payment_account", "VARCHAR(50) NULL COMMENT 'Ledger account the payment is booked against'");
+  await addColumn("bl_remarks", "TEXT NULL COMMENT 'Free-text remarks entered on the bill'");
+  // Historical protection: the charges actually applied, with their type and
+  // base, frozen at billing time. Never recalculated from live config.
+  await addColumn(
+    'bl_charge_snapshot',
+    'JSON NULL COMMENT \'Charges applied at billing time: category, class, rows, base, amounts, config source\''
+  );
+
+  console.log('9. Customer charge configuration history');
+  await createChargeConfigHistoryTable();
 
   console.log('Done.');
   await sequelizeTVL.close();

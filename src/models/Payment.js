@@ -63,6 +63,17 @@ const Payment = sequelize.define('pyXpayment', {
     defaultValue: 0.00,
     comment: 'Payment amount'
   },
+  py_discount_input: {
+    type: DataTypes.STRING(30),
+    allowNull: true,
+    comment: 'Raw discount input (e.g. "100" or "25%")'
+  },
+  py_discount_amount: {
+    type: DataTypes.DECIMAL(15, 2),
+    allowNull: false,
+    defaultValue: 0.00,
+    comment: 'Calculated discount amount'
+  },
   
   py_ref_number: {
     type: DataTypes.STRING(50),

@@ -232,6 +232,21 @@ const BillingMaster = sequelizeTVL.define('billingMaster', {
   refund_amount: {
     type: DataTypes.DECIMAL(10, 2),
     defaultValue: 0
+  },
+  bill_type: {
+    type: DataTypes.ENUM('R', 'C'),
+    defaultValue: 'R',
+    comment: 'R = Reservation Bill, C = Cancellation Bill'
+  },
+  srv_chg_2: {
+    type: DataTypes.DECIMAL(10, 2),
+    defaultValue: 0,
+    comment: 'SCPA / VIP charges under ministry quota (already included in service charge)'
+  },
+  railway_deduction: {
+    type: DataTypes.DECIMAL(10, 2),
+    defaultValue: 0,
+    comment: 'Amount deducted by railway on cancellation'
   }
 }, {
   tableName: 'billingMaster',

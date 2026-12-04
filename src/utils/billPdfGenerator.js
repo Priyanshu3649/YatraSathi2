@@ -44,7 +44,7 @@ async function generateBillPDF(payload) {
   const PH = 841.89;
   const CW = PW - M * 2;
 
-  const isCancel = Boolean(cancellation.isCancelled || bill.is_cancelled || bill.bl_status === 'CAN' || bill.status === 'CAN');
+  const isCancel = Boolean(cancellation.isCancelled || bill.is_cancelled || bill.bl_status === 'CAN' || bill.status === 'CAN' || bill.billingType === 'C');
 
   const agencyName = (company.name || 'ANMOL TRAVELS').toUpperCase();
   const agencyAddress = company.address && company.address !== 'Address unavailable'
@@ -126,8 +126,8 @@ async function generateBillPDF(payload) {
     ['ORDER BY', `: ${orderByVal}`]
   ];
 
-  if (isCancel) {
-    rightLines.push(['Agnst B.No.', `: ${bill.bl_original_bill_no || bill.originalBillNo || '-'}`]);
+  if (bill.billingType === 'C' || isCancel) {
+    rightLines.push(['Agnst B.No.', `: ${bill.againstBillNo || bill.bl_original_bill_no || bill.originalBillNo || '-'}`]);
   }
 
   rightLines.push(['POS', `: ${posVal}`]);
@@ -188,7 +188,7 @@ async function generateBillPDF(payload) {
   const trainNoStr = booking.trainNumber || bill.bl_train_no || '-';
   const classStr = (booking.reservationClass || bill.bl_class || '3A').toUpperCase();
   const pnrStr = booking.pnr || bill.bl_pnr || '-';
-  const statusStr = (bill.bl_pnrStatus || 'CNF').toUpperCase();
+  const statusStr = ((booking.pnrStatus || bill.bl_pnrStatus || 'CNF')).toUpperCase();
 
   const ticketLines = [
     ['SECTOR', `: ${sectorStr}`],
@@ -210,50 +210,65 @@ async function generateBillPDF(payload) {
   hRule(doc, M, y, CW, 0.8);
   y += 8;
 
-  // ── Financials & Bill Amount Detail ──
-  const finX = PW - M - 240;
-  const finW = 240;
+  // ── Financials: Credit / Debit columns ──
+  // Credit is money the customer gives us, Debit is money we pay out. On a credit
+  // note the reversed railway fare is therefore a Debit and the cancellation
+  // charges we retain are a Credit. Lines come from the payload so this cannot
+  // disagree with the browser print.
+  const finX = M;
+  const amtW = 95;
+  const particularsW = CW - amtW * 2;
+  const creditX = finX + particularsW;
+  const debitX = creditX + amtW;
 
-  const fareAmt = Number(financials.railwayFare ?? bill.bl_railway_fare ?? 0);
-  const srvCharge = Number(
-    financials.serviceCharges !== undefined && financials.serviceCharges !== null
-      ? financials.serviceCharges
-      : (
-          Number(bill.bl_service_charge || 0) +
-          Number(bill.bl_sb_incentive || 0) +
-          Number(bill.bl_platform_fee || 0) +
-          Number(bill.bl_misc_charges || 0) +
-          Number(bill.bl_delivery_charge || 0) +
-          Number(bill.bl_surcharge || 0) -
-          Number(bill.bl_discount || 0)
-        )
-  );
-  const cancelCharge = Number(financials.cancellationCharges || bill.total_cancel_charges || 0);
-  const gstAmt = Number(financials.gstAmount || financials.gst || gst.igst || (gst.cgst * 2) || bill.bl_gst || 0);
-  const roundOff = 0.00;
-  const totalAmt = Number(financials.total || bill.bl_total_amount || (fareAmt + srvCharge + gstAmt));
+  const chargeLines = financials.chargeLines || [];
+  const creditTotal = Number(financials.creditTotal || 0);
+  const debitTotal = Number(financials.debitTotal || 0);
+  const netCreditDebit = Number(financials.netCreditDebit ?? (creditTotal - debitTotal));
+  const totalAmt = Number(financials.total || bill.bl_total_amount || 0);
 
-  const amountRows = [];
-  if (fareAmt > 0) amountRows.push(['RAILWAY FARE', `: ${fmt(fareAmt)}`]);
-  if (isCancel && cancelCharge > 0) amountRows.push(['RAIL CANCL.', `: ${fmt(cancelCharge)}`]);
-  if (srvCharge > 0) amountRows.push(['SERV.CHARGE', `: ${fmt(srvCharge)}`]);
-  if (gstAmt > 0) amountRows.push(['IGST 18%', `: ${fmt(gstAmt)}`]);
-  amountRows.push(['ROUND_OFF', `: ${fmt(roundOff)}`]);
+  doc.font('Helvetica-Bold').fontSize(8).fillColor('#000000')
+     .text('PARTICULARS', finX, y, { width: particularsW })
+     .text('CREDIT (IN)', creditX, y, { width: amtW, align: 'right' })
+     .text('DEBIT (OUT)', debitX, y, { width: amtW, align: 'right' });
+  y += 11;
+  hRule(doc, finX, y, CW, 0.6);
+  y += 5;
 
-  amountRows.forEach(([lbl, val]) => {
-    doc.font('Helvetica-Bold').fontSize(8).fillColor('#000000')
-       .text(lbl, finX, y, { width: 120 })
-       .text(val, finX + 120, y, { width: 120, align: 'right' });
+  chargeLines.forEach(({ label, credit, debit }) => {
+    doc.font('Helvetica').fontSize(8).fillColor('#000000')
+       .text(label, finX, y, { width: particularsW })
+       .text(credit > 0 ? fmt(credit) : '-', creditX, y, { width: amtW, align: 'right' })
+       .text(debit > 0 ? fmt(debit) : '-', debitX, y, { width: amtW, align: 'right' });
     y += 12;
   });
 
-  hRule(doc, finX, y, finW, 0.5);
+  hRule(doc, finX, y, CW, 0.4);
   y += 5;
 
-  const netLabel = isCancel ? 'NET CR. IN A/C' : 'NET DR IN A/C';
+  doc.font('Helvetica-Bold').fontSize(8).fillColor('#000000')
+     .text('TOTAL', finX, y, { width: particularsW })
+     .text(fmt(creditTotal), creditX, y, { width: amtW, align: 'right' })
+     .text(fmt(debitTotal), debitX, y, { width: amtW, align: 'right' });
+  y += 12;
+
+  hRule(doc, finX, y, CW, 0.8);
+  y += 6;
+
+  // Net sits on the side it belongs to: receivable in Credit, payable in Debit.
+  const netIsPayable = netCreditDebit < 0;
+  const netLabel = netIsPayable ? 'NET DR IN A/C (REFUND PAYABLE)' : 'NET CR IN A/C (RECEIVABLE)';
+  const netValue = fmt(Math.abs(netCreditDebit));
   doc.font('Helvetica-Bold').fontSize(9).fillColor('#000000')
-     .text(netLabel, finX, y, { width: 120 })
-     .text(`: ${fmt(totalAmt)}`, finX + 120, y, { width: 120, align: 'right' });
+     .text(netLabel, finX, y, { width: particularsW })
+     .text(netIsPayable ? '-' : netValue, creditX, y, { width: amtW, align: 'right' })
+     .text(netIsPayable ? netValue : '-', debitX, y, { width: amtW, align: 'right' });
+  y += 14;
+
+  // Amount actually billed/settled on this document, from the stored bill total.
+  doc.font('Helvetica-Bold').fontSize(9).fillColor('#000000')
+     .text(isCancel ? 'CREDIT NOTE VALUE' : 'BILL AMOUNT', finX, y, { width: particularsW })
+     .text(`: ${fmt(totalAmt)}`, creditX, y, { width: CW - particularsW, align: 'right' });
   y += 18;
 
   hRule(doc, M, y, CW, 0.8);

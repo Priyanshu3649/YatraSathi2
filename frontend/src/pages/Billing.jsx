@@ -372,6 +372,7 @@ const Billing = () => {
     cancellationCharges: '',
     gst: '',
     surcharge: '',
+    srvChg2: '',
     enteredBy: '',
     gstType: 'EXCLUSIVE',
     totalAmount: 0, // Auto-calculated and rounded off
@@ -935,13 +936,14 @@ const Billing = () => {
       const railwayFare = parseFloat(formData.railwayFare) || 0;
       const serviceCharges = parseFloat(formData.serviceCharges) || 0;
       const platformFees = parseFloat(formData.platformFees) || 0;
-      const stationBoyIncentive = parseFloat(formData.stationBoyIncentive) || 0;
       const miscCharges = parseFloat(formData.miscCharges) || 0;
       const deliveryCharges = parseFloat(formData.deliveryCharges) || 0;
       const cancellationCharges = parseFloat(formData.cancellationCharges) || 0;
       
-      // Calculate subtotal (base fare + all charges before GST)
-      const subtotal = railwayFare + serviceCharges + platformFees + stationBoyIncentive + miscCharges + deliveryCharges + cancellationCharges;
+      // Calculate subtotal (base fare + all charges before GST). Station Boy
+      // Incentive, Delivery Charges, SBI/Surcharge, and Srv chg 2 (SCPA) are
+      // already included inside Service Charge, so they are excluded from total.
+      const subtotal = railwayFare + serviceCharges + platformFees + miscCharges + cancellationCharges;
       
       // Auto-calculate GST (5% of subtotal) if it's empty or subtotal changed and it's 0
       // We check if the field was empty to avoid overriding manual input constantly
@@ -961,18 +963,18 @@ const Billing = () => {
       
       if (formData.gstType === 'EXCLUSIVE') {
         taxAmount = (subtotal * currentGstRate) / 100;
-        grandTotal = subtotal + taxAmount + surcharge;
+        grandTotal = subtotal + taxAmount;
       } else if (formData.gstType === 'INCLUSIVE') {
         // If GST is inclusive, the GST is already included in the subtotal
         taxAmount = (subtotal * currentGstRate) / (100 + currentGstRate);
-        grandTotal = subtotal + surcharge;
+        grandTotal = subtotal;
       } else if (formData.gstType === 'C') { // C type means zero GST
         taxAmount = 0;
         currentGstRate = 0;
-        grandTotal = subtotal + taxAmount + surcharge;
+        grandTotal = subtotal + taxAmount;
       } else { 
         taxAmount = (subtotal * currentGstRate) / 100;
-        grandTotal = subtotal + taxAmount + surcharge;
+        grandTotal = subtotal + taxAmount;
       }
       
       // Update form data with calculated values
@@ -996,7 +998,7 @@ const Billing = () => {
         return prev;
       });
     }
-  }, [formData.railwayFare, formData.serviceCharges, formData.platformFees, formData.stationBoyIncentive, formData.miscCharges, formData.deliveryCharges, formData.cancellationCharges, formData.gst, formData.gstType, formData.surcharge, isEditing]);
+  }, [formData.railwayFare, formData.serviceCharges, formData.platformFees, formData.miscCharges, formData.deliveryCharges, formData.cancellationCharges, formData.gst, formData.gstType, formData.surcharge, isEditing]);
 
   // Track previous activeFilters ref to detect filter changes vs page changes
   const prevActiveFiltersRef = useRef(activeFilters);
@@ -1052,6 +1054,7 @@ const Billing = () => {
         subBillNo: bill.bl_sub_bill_no || bill.subBillNo,
         customerName: bill.bl_customer_name || bill.customerName,
         phoneNumber: bill.bl_customer_phone || bill.customerPhone || bill.phoneNumber || bill.phone,
+        specialId: bill.bl_special_id || bill.specialId || '',
         stationBoy: bill.bl_station_boy || bill.stationBoy,
         stationBoyId: bill.station_boy_id || bill.stationBoyId || '',
         fromStation: bill.bl_from_station || bill.fromStation,
@@ -1181,6 +1184,7 @@ const Billing = () => {
         bookingId: bookingId,
         customerName: billData.customerName || '',
         phoneNumber: billData.phoneNumber || '',
+        specialId: billData.specialId || '',
         stationBoy: billData.stationBoy || '',
         stationBoyId: billData.stationBoyId || '',
         fromStation: billData.fromStation || '',
@@ -1254,6 +1258,7 @@ const Billing = () => {
       const transformedBillData = {
         customerName: billData.customerName || '',
         phoneNumber: billData.phoneNumber || '',
+        specialId: billData.specialId || '',
         stationBoy: billData.stationBoy || '',
         stationBoyId: billData.stationBoyId || '',
         fromStation: billData.fromStation || '',
@@ -1523,6 +1528,7 @@ const Billing = () => {
       subBillNo: bill.subBillNo || bill.bl_sub_bill_no || '',
       customerName: bill.customerName || '',
       phoneNumber: bill.phoneNumber || '',
+      specialId: bill.specialId || bill.bl_special_id || '',
       stationBoy: bill.stationBoy || '',
       stationBoyId: bill.stationBoyId || bill.station_boy_id || '',
       fromStation: bill.fromStation || '',
@@ -1614,6 +1620,7 @@ const Billing = () => {
       cancellationCharges: '',
       gst: '',
       surcharge: '',
+    srvChg2: '',
       enteredBy: '',
       discount: '',
       gstType: 'EXCLUSIVE',
@@ -2052,20 +2059,31 @@ const Billing = () => {
         });
 
         const primaryData = successfulData[0];
+        const resolvedClass = Array.from(classes).join(', ');
+        const paxCount = totalSeats > 0 ? totalSeats : 1;
 
-        setFormData(prev => ({
-          ...prev,
-          pnrNumbers:       pnrList.join(', '),
-          customerName:     primaryData.bl_customer_name  || prev.customerName,
-          phoneNumber:      primaryData.bl_customer_phone || prev.phoneNumber,
-          railwayFare:      totalFare > 0 ? String(totalFare) : '',
-          seatsAlloted:     totalSeats > 0 ? String(totalSeats) : '',
-          fromStation:      Array.from(fromStations).join(', '),
-          toStation:        Array.from(toStations).join(', '),
-          trainNumber:      Array.from(trainNumbers).join(', '),
-          reservationClass: Array.from(classes).join(', '),
-          coach:            Array.from(coaches).join(', '),
-          pnrCoach:         Array.from(coaches).join(', '),
+        setFormData(prev => {
+          const sbName = (prev.stationBoy || '').toUpperCase();
+          let ytskExtra = 0;
+          if (sbName.includes('YTSK') && totalFare > 0) {
+            const clsUpper = resolvedClass.toUpperCase();
+            const isAc = /\b(1A|2A|3A|3E|EC|CC|FC|EA)\b/.test(clsUpper) || clsUpper.includes('AC');
+            ytskExtra = (isAc ? 40 : 30) * paxCount;
+          }
+          const finalFare = totalFare > 0 ? totalFare + ytskExtra : 0;
+          return {
+            ...prev,
+            pnrNumbers:       pnrList.join(', '),
+            customerName:     primaryData.bl_customer_name  || prev.customerName,
+            phoneNumber:      primaryData.bl_customer_phone || prev.phoneNumber,
+            railwayFare:      finalFare > 0 ? String(finalFare) : '',
+            seatsAlloted:     totalSeats > 0 ? String(totalSeats) : '',
+            fromStation:      Array.from(fromStations).join(', '),
+            toStation:        Array.from(toStations).join(', '),
+            trainNumber:      Array.from(trainNumbers).join(', '),
+            reservationClass: resolvedClass,
+            coach:            Array.from(coaches).join(', '),
+            pnrCoach:         Array.from(coaches).join(', '),
           berthNo:          Array.from(berths).join(', '),
           pnrBerthNo:       Array.from(berths).join(', '),
           pnrStatus:        primaryStatus,
@@ -2075,7 +2093,8 @@ const Billing = () => {
           paymentMode:      primaryData.paymentMode      || prev.paymentMode,
           paymentReference: primaryData.paymentReference || prev.paymentReference,
           passengerList:    allPassengers.length > 0 ? allPassengers : [],
-        }));
+          };
+        });
 
         setPnrFetchStatus(null);
       }
@@ -2416,8 +2435,6 @@ const Billing = () => {
               <input type="date" name="billDate" className="erp-input" value={formData.billDate ? String(formData.billDate).substring(0, 10) : ''} onChange={(e) => setFormData(prev => ({...prev, billDate: e.target.value}))} disabled={!isEditing} />
               <label className="erp-form-label required">Booking ID</label>
               <input type="text" name="bookingId" className="erp-input" value={formData.bookingId || ''} readOnly disabled={true} />
-              <label className="erp-form-label">Status</label>
-              <input type="text" className={`erp-input status-${(formData.status || 'DRAFT').toLowerCase()}`} value={formData.status || 'DRAFT'} readOnly disabled={true} style={{ fontWeight: 'bold' }} />
               <label className="erp-form-label required">Phone Number</label>
               <input type="text" name="phoneNumber" className="erp-input" value={formData.phoneNumber || ''} onChange={(e) => setFormData(prev => ({...prev, phoneNumber: e.target.value}))} disabled={!isEditing} readOnly={billingMode === 'generate'} />
             </div>
@@ -2515,6 +2532,8 @@ const Billing = () => {
               <input type="number" name="gst" className="erp-input" value={formData.gst || ''} onChange={(e) => setFormData(prev => ({...prev, gst: e.target.value}))} disabled={!isEditing} onKeyDown={(e) => handleEnhancedTabNavigation(e, 'gst')} />
               <label className="erp-form-label">Surcharge</label>
               <input type="number" name="surcharge" className="erp-input" value={formData.surcharge || ''} onChange={(e) => setFormData(prev => ({...prev, surcharge: e.target.value}))} disabled={!isEditing} onKeyDown={(e) => handleEnhancedTabNavigation(e, 'surcharge')} />
+              <label className="erp-form-label">Srv Chg 2</label>
+              <input type="number" name="srvChg2" className="erp-input" value={formData.srvChg2 || ''} onChange={(e) => setFormData(prev => ({...prev, srvChg2: e.target.value}))} disabled={!isEditing} />
               <label className="erp-form-label">Account (Dr/Cr)</label>
               <select name="paymentAccount" className="erp-input" value={formData.paymentAccount || 'Bank'} onChange={(e) => setFormData(prev => ({...prev, paymentAccount: e.target.value}))} disabled={!isEditing} onKeyDown={(e) => handleEnhancedTabNavigation(e, 'paymentAccount')}>
                 <option value="Bank">Bank</option>
@@ -2528,12 +2547,11 @@ const Billing = () => {
                 <option value="BANK_TRANSFER">BANK TRANSFER</option>
                 <option value="CARD">CARD</option>
               </select>
-              <label className="erp-form-label">Advance Amount</label>
-              <input type="number" name="advanceAmount" className="erp-input" value={formData.advanceAmount || ''} onChange={(e) => setFormData(prev => ({...prev, advanceAmount: e.target.value}))} disabled={!isEditing} onKeyDown={(e) => handleEnhancedTabNavigation(e, 'advanceAmount')} />
             </div>
-
             {/* Row 6 */}
             <div className="erp-form-row-compact-5">
+              <label className="erp-form-label">Advance Amount</label>
+              <input type="number" name="advanceAmount" className="erp-input" value={formData.advanceAmount || ''} onChange={(e) => setFormData(prev => ({...prev, advanceAmount: e.target.value}))} disabled={!isEditing} onKeyDown={(e) => handleEnhancedTabNavigation(e, 'advanceAmount')} />
               <label className="erp-form-label">UTR/Reference No</label>
               <input type="text" name="paymentReference" className="erp-input" value={formData.paymentReference || ''} onChange={(e) => setFormData(prev => ({...prev, paymentReference: e.target.value}))} disabled={!isEditing} onKeyDown={(e) => handleEnhancedTabNavigation(e, 'paymentReference')} />
               <label className="erp-form-label">Entered By</label>
@@ -2542,12 +2560,12 @@ const Billing = () => {
               <input type="date" name="journeyDate" className="erp-input" value={formData.journeyDate ? String(formData.journeyDate).substring(0, 10) : ''} onChange={(e) => setFormData(prev => ({...prev, journeyDate: e.target.value}))} disabled={!isEditing} readOnly={billingMode === 'generate'} />
               <label className="erp-form-label">Journey Time</label>
               <input type="time" name="journeyTime" className="erp-input" value={formData.journeyTime || ''} onChange={(e) => setFormData(prev => ({...prev, journeyTime: e.target.value}))} disabled={!isEditing} />
-              <label className="erp-form-label required">Train Number</label>
-              <input type="text" name="trainNumber" className="erp-input" value={formData.trainNumber || ''} onChange={(e) => setFormData(prev => ({...prev, trainNumber: e.target.value}))} disabled={!isEditing} />
             </div>
 
             {/* Row 7 */}
             <div className="erp-form-row-compact-5">
+              <label className="erp-form-label required">Train Number</label>
+              <input type="text" name="trainNumber" className="erp-input" value={formData.trainNumber || ''} onChange={(e) => setFormData(prev => ({...prev, trainNumber: e.target.value}))} disabled={!isEditing} />
               <label className="erp-form-label required">Reservation Class</label>
               <select name="reservationClass" className="erp-input" value={formData.reservationClass || '3A'} onChange={(e) => setFormData(prev => ({...prev, reservationClass: e.target.value}))} disabled={!isEditing || billingMode === 'generate'}>
                 <option value="SL">SL - Sleeper Class</option>
@@ -2580,12 +2598,12 @@ const Billing = () => {
               </select>
               <label className="erp-form-label">PNR Coach</label>
               <input type="text" name="coach" className="erp-input" value={formData.coach || ''} onChange={(e) => setFormData(prev => ({...prev, coach: e.target.value}))} disabled={!isEditing} />
-              <label className="erp-form-label">PNR Berth No</label>
-              <input type="text" name="berthNo" className="erp-input" value={formData.berthNo || ''} onChange={(e) => setFormData(prev => ({...prev, berthNo: e.target.value}))} disabled={!isEditing} />
             </div>
 
             {/* Row 8 */}
             <div className="erp-form-row-compact-5">
+              <label className="erp-form-label">PNR Berth No</label>
+              <input type="text" name="berthNo" className="erp-input" value={formData.berthNo || ''} onChange={(e) => setFormData(prev => ({...prev, berthNo: e.target.value}))} disabled={!isEditing} />
               <label className="erp-form-label">Special Request</label>
               <input type="text" name="remarks" className="erp-input" value={formData.remarks || ''} onChange={(e) => setFormData(prev => ({...prev, remarks: e.target.value}))} disabled={!isEditing} />
               <label className="erp-form-label">Total Amount</label>
@@ -2593,8 +2611,7 @@ const Billing = () => {
               <label className="erp-form-label">Balance Amount</label>
               <input type="number" name="balanceAmount" className="erp-input" value={((Number(formData.totalAmount) || 0) - (Number(formData.advanceAmount) || 0)).toFixed(2)} readOnly disabled={true} style={{ fontWeight: 'bold', fontSize: '14px', color: ((Number(formData.totalAmount) || 0) - (Number(formData.advanceAmount) || 0)) > 0 ? '#d32f2f' : '#2e7d32', background: '#fce4e4' }} />
               <div></div><div></div>
-              <div></div><div></div>
-            </div>\n            \n            {/* Cancellation Charges */}
+            </div>           {/* Cancellation Charges */}
             {(formData.status === 'CANCELLED' || selectedBill?.bl_status === 'CANCELLED') && (
               <div className="erp-form-row-compact-4" style={{ background: '#fff3cd', padding: '4px', border: '1px solid #ffeeba', borderRadius: '4px', marginTop: '10px' }}>
                 <label className="erp-form-label" style={{ color: '#856404', fontWeight: 'bold' }}>Railway Cancel Charge</label>
@@ -2795,7 +2812,6 @@ const Billing = () => {
                         <th style={{ width: '80px' }}>Sub Bill No</th>
                         <th style={{ width: '80px', cursor: 'pointer', userSelect: 'none' }} onClick={handleHeaderToggleClick} title="Toggle Active/Reconciled">Bill Date ↕</th>
                         <th style={{ width: '80px' }}>Booking ID</th>
-                        <th style={{ width: '80px' }}>Status</th>
                         <th style={{ width: '120px', cursor: 'pointer', userSelect: 'none' }} onClick={handleHeaderToggleClick} title="Toggle Active/Reconciled">Customer Name ↕</th>
                         <th style={{ width: '90px' }}>Phone no</th>
                         <th style={{ width: '100px' }}>From Station</th>
@@ -2858,7 +2874,6 @@ const Billing = () => {
                         <td><input type="text" className="inline-filter-input" value={inlineFilters['bl_sub_bill_no'] || ''} onChange={(e) => handleInlineFilterChange('bl_sub_bill_no', e.target.value)} placeholder="Filter..." style={{ width: '100%', padding: '2px', fontSize: '12px' }} /></td>
                         <td><input type="date" className="inline-filter-input" value={inlineFilters['bl_billing_date'] || ''} onChange={(e) => handleInlineFilterChange('bl_billing_date', e.target.value)} style={{ width: '100%', padding: '2px', fontSize: '12px' }} /></td>
                         <td><input type="text" className="inline-filter-input" value={inlineFilters['bl_booking_id'] || ''} onChange={(e) => handleInlineFilterChange('bl_booking_id', e.target.value)} placeholder="Filter..." style={{ width: '100%', padding: '2px', fontSize: '12px' }} /></td>
-                        <td><input type="text" className="inline-filter-input" value={inlineFilters['bl_status'] || ''} onChange={(e) => handleInlineFilterChange('bl_status', e.target.value)} placeholder="Filter..." style={{ width: '100%', padding: '2px', fontSize: '12px' }} /></td>
                         <td><input type="text" className="inline-filter-input" value={inlineFilters['bl_customer_name'] || ''} onChange={(e) => handleInlineFilterChange('bl_customer_name', e.target.value)} placeholder="Filter..." style={{ width: '100%', padding: '2px', fontSize: '12px' }} /></td>
                         <td><input type="text" className="inline-filter-input" value={inlineFilters['bl_customer_phone'] || ''} onChange={(e) => handleInlineFilterChange('bl_customer_phone', e.target.value)} placeholder="Filter..." style={{ width: '100%', padding: '2px', fontSize: '12px' }} /></td>
                         <td><input type="text" className="inline-filter-input" value={inlineFilters['bl_from_station'] || ''} onChange={(e) => handleInlineFilterChange('bl_from_station', e.target.value)} placeholder="Filter..." style={{ width: '100%', padding: '2px', fontSize: '12px' }} /></td>
@@ -2914,7 +2929,6 @@ const Billing = () => {
                           <td>{bill.bl_sub_bill_no || bill.sub_bill_no || ''}</td>
                           <td>{bill.bl_billing_date ? new Date(bill.bl_billing_date).toLocaleDateString() : ''}</td>
                           <td>{bill.bl_booking_id || bill.booking_id || ''}</td>
-                          <td>{bill.bl_status || bill.status || ''}</td>
                           <td>{bill.bl_customer_name || bill.customer_name || ''}</td>
                           <td>{bill.bl_customer_phone || bill.customer_phone || ''}</td>
                           <td>{bill.bl_from_station || bill.from_station || ''}</td>
@@ -2948,7 +2962,7 @@ const Billing = () => {
                       ))}
                       {bills.length === 0 && (
                         <tr>
-                          <td colSpan="34" style={{ textAlign: 'center', padding: '20px' }}>
+                          <td colSpan="33" style={{ textAlign: 'center', padding: '20px' }}>
                             {bills.length === 0 ? 'No billing records found.' : 'No records match the current filters.'}
                           </td>
                         </tr>
@@ -3050,10 +3064,6 @@ const Billing = () => {
                    <input type="text" className="erp-input inline-filter-input" value={inlineFilters['bl_to_station']||''} onChange={(e)=>handleInlineFilterChange('bl_to_station', e.target.value)} />
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '80px 1fr', gap: '6px', alignItems: 'center' }}>
-                   <label style={{ fontSize: '11px', textAlign: 'right' }}>Status:</label>
-                   <input type="text" className="erp-input inline-filter-input" value={inlineFilters['bl_status']||''} onChange={(e)=>handleInlineFilterChange('bl_status', e.target.value)} />
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '80px 1fr', gap: '6px', alignItems: 'center' }}>
                    <label style={{ fontSize: '11px', textAlign: 'right' }}>Recon.:</label>
                    <select 
                      className="erp-input inline-filter-input" 
@@ -3143,7 +3153,6 @@ const Billing = () => {
                 <div className="erp-form-row-compact-3">
                   <div><label className="erp-form-label">Customer</label><div className="erp-value-text">{previewBill.customerName}</div></div>
                   <div><label className="erp-form-label">Phone</label><div className="erp-value-text">{previewBill.phoneNumber}</div></div>
-                  <div><label className="erp-form-label">Status</label><span className={`erp-status-badge status-${(previewBill.status || 'DRAFT').toLowerCase()}`}>{previewBill.status}</span></div>
                 </div>
                 <div className="erp-form-row-compact-3" style={{ marginTop: '10px' }}>
                   <div><label className="erp-form-label">From</label><div className="erp-value-text">{previewBill.fromStation}</div></div>

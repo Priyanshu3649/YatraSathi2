@@ -46,6 +46,17 @@ const Receipt = sequelize.define('rcReceipt', {
     defaultValue: 0.00,
     comment: 'Receipt amount'
   },
+  rc_discount_input: {
+    type: DataTypes.STRING(30),
+    allowNull: true,
+    comment: 'Raw discount input (e.g. "100" or "25%")'
+  },
+  rc_discount_amount: {
+    type: DataTypes.DECIMAL(15, 2),
+    allowNull: false,
+    defaultValue: 0.00,
+    comment: 'Calculated discount amount'
+  },
   
   rc_payment_mode: {
     type: DataTypes.ENUM('Cash', 'Bank', 'Cheque', 'Online', 'UPI', 'NEFT', 'RTGS', 'IMPS', 'Bank Transfer', 'Credit Card', 'Debit Card'),

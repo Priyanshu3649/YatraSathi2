@@ -106,6 +106,7 @@ const bookingRoutes = require('./routes/bookingRoutes');
 const paymentRoutes = require('./routes/paymentRoutes');
 const contraRoutes = require('./routes/contraRoutes');
 const receiptRoutes = require('./routes/receiptRoutes');
+const creditDebitNoteRoutes = require('./routes/creditDebitNoteRoutes');
 const journalRoutes = require('./routes/journalRoutes');
 const employeeRoutes = require('./routes/employeeRoutes');
 const employeeBookingRoutes = require('./routes/employeeBookingRoutes');
@@ -155,6 +156,7 @@ app.use('/api/bookings', bookingRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/contra', contraRoutes);
 app.use('/api/receipts', receiptRoutes);
+app.use('/api/notes', creditDebitNoteRoutes);
 app.use('/api/journal', journalRoutes);
 // Employee booking, payment, billing, and customer routes - separate access for employees
 app.use('/api/employee/bookings', employeeBookingRoutes);
