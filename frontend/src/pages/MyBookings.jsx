@@ -106,7 +106,7 @@ const MyBookings = () => {
   const handleSyncPnr = async (pnr) => {
     try {
       setLoading(true);
-      const res = await fetch(`http://localhost:5004/api/pnrs/${pnr}/sync`, { method: 'POST' });
+      const res = await fetch(`/api/pnrs/${pnr}/sync`, { method: 'POST' });
       const data = await res.json();
       if (data.success) {
         alert(data.message + '\nNew Status: ' + data.status);
