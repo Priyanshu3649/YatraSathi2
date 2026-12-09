@@ -1,3 +1,4 @@
+
 name: Deploy YatraSathi to AWS EC2
 
 on:
@@ -5,45 +6,55 @@ on:
     branches:
       - main
 
+  workflow_dispatch:
+
+concurrency:
+  group: yatrasathi-production
+  cancel-in-progress: false
+
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
 
     steps:
-      - name: Deploy on EC2
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USER }}
-          key: ${{ secrets.EC2_KEY }}
-          script: |
-            set -e
+      - name: Deploy latest code on EC2
+        shell: bash
+        run: |
+          set -Eeuo pipefail
 
-            cd ~/YatraSathi2
+          cd /home/ubuntu/YatraSathi2
 
-            echo "Pulling latest GitHub code..."
-            git pull --ff-only origin main
+          echo "Pulling latest GitHub code..."
+          git pull --ff-only origin main
 
-            echo "Installing backend dependencies..."
-            npm ci
+          echo "Installing backend dependencies..."
+          npm ci
 
-            echo "Installing frontend dependencies..."
-            cd frontend
-            npm ci
+          echo "Installing frontend dependencies..."
+          cd frontend
+          npm ci
 
-            echo "Building frontend..."
-            npm run build
+          echo "Building frontend..."
+          npm run build
 
-            echo "Restarting backend..."
-            cd ..
-            pm2 restart yatrasathi-api --update-env
+          echo "Restarting backend..."
+          cd ..
+          pm2 restart yatrasathi-api --update-env
 
-            echo "Checking Nginx configuration..."
-            sudo nginx -t
-            sudo systemctl reload nginx
+          echo "Validating Nginx..."
+          sudo nginx -t
+          sudo systemctl reload nginx
 
-            echo "Checking backend health..."
-            curl --fail --silent --show-error \
-              http://127.0.0.1:5004/api/health/health
+          echo "Checking backend health..."
+          for i in {1..15}; do
+            if curl --fail --silent http://127.0.0.1:5004/api/health/health; then
+              echo
+              echo "DEPLOYMENT SUCCESSFUL"
+              exit 0
+            fi
+            sleep 2
+          done
 
-            echo "DEPLOYMENT SUCCESSFUL"
+          echo "Deployment health check failed."
+          pm2 logs yatrasathi-api --lines 50 --nostream
+          exit 1
