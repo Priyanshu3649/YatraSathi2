@@ -891,11 +891,9 @@ const Bookings = () => {
   
   // Enhanced field focus handler - ULTRA OPTIMIZED
   const handleFieldFocus = useCallback((fieldName) => {
-    // Skip all focus tracking in production to avoid performance issues
-    if (process.env.NODE_ENV === 'production') {
-      return;
-    }
-      
+    // Focus tracking runs in ALL environments — production needs it for
+    // correct Tab navigation (a stale field index made Tab jump to the
+    // wrong field and broke the end-of-form save prompt)
     try {
       enhancedFocusManager.trackManualFocus(fieldName);
       // Also update context state for global tracking
@@ -904,9 +902,11 @@ const Bookings = () => {
       }
         
       // Only monitor performance in development mode
-      const metrics = enhancedFocusManager.getPerformanceMetrics(); 
-      if (metrics.averageOperationTime > 10) {
-        console.warn(`Focus ops avg ${metrics.averageOperationTime.toFixed(2)}ms - threshold exceeded`);
+      if (process.env.NODE_ENV === 'development') {
+        const metrics = enhancedFocusManager.getPerformanceMetrics(); 
+        if (metrics.averageOperationTime > 10) {
+          console.warn(`Focus ops avg ${metrics.averageOperationTime.toFixed(2)}ms - threshold exceeded`);
+        }
       }
     } catch (error) {
       // Silent fail in production, verbose in development
@@ -914,13 +914,10 @@ const Bookings = () => {
     }
   }, [handleManualFocus]);
 
-  // Effect to track focus changes - ULTRA OPTIMIZED
+  // Effect to track focus changes
   useEffect(() => {
-    // Skip focus tracking in production to avoid performance issues
-    if (process.env.NODE_ENV === 'production') {
-      return;
-    }
-    
+    // Keep the focusin listener active in every environment so the
+    // focus manager's index stays in sync with real focus (incl. clicks)
     const handleFocusChange = (event) => {
       const activeElement = document.activeElement;
       if (activeElement?.dataset?.field) {
@@ -943,38 +940,9 @@ const Bookings = () => {
   const handleEnhancedTabNavigation = useCallback((event, currentFieldName) => {
     if (event.key !== 'Tab') return false;
     
-    // Skip expensive focus management in production
-    if (process.env.NODE_ENV === 'production') {
-      // Simple tab handling without focus manager
-      if (event.shiftKey) {
-        // Shift+Tab - go to previous field
-        const currentElement = event.target;
-        const form = currentElement.closest('form') || document;
-        const focusableElements = form.querySelectorAll('input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled])');
-        const currentIndex = Array.from(focusableElements).indexOf(currentElement);
-        if (currentIndex > 0) {
-          event.preventDefault();
-          focusableElements[currentIndex - 1].focus();
-          return true;
-        }
-      } else {
-        // Tab - go to next field or show save modal at end
-        const currentElement = event.target;
-        const form = currentElement.closest('form') || document;
-        const focusableElements = form.querySelectorAll('input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled])');
-        const currentIndex = Array.from(focusableElements).indexOf(currentElement);
-        if (currentIndex < focusableElements.length - 1) {
-          event.preventDefault();
-          focusableElements[currentIndex + 1].focus();
-          return true;
-        } else if (isEditing) {
-          event.preventDefault();
-          setShowSaveModal(true);
-          return true;
-        }
-      }
-      return false;
-    }
+    // Production and development use the same fieldOrder-driven navigation.
+    // (The previous DOM-order shortcut walked into the audit fields after
+    // 'status' and never triggered the end-of-form save prompt.)
     
     event.preventDefault();
     event.stopPropagation();
@@ -991,7 +959,6 @@ const Bookings = () => {
       
       return success;
     } catch (error) {
-      // Minimal error handling in production
       console.warn('Tab nav failed:', error.message);
       return false;
     }

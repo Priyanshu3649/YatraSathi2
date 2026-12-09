@@ -342,6 +342,9 @@ const PaymentForm = ({ onBack }) => {
       if (formData.payment_proof) {
         payload.append('payment_proof', formData.payment_proof);
       }
+      if (formData.py_discount_input) {
+        payload.append('py_discount_input', formData.py_discount_input);
+      }
 
       let response;
       if (selectedRecord) {

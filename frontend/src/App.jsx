@@ -48,6 +48,8 @@ import EditTravelPlan from './pages/EditTravelPlan';
 import Billing from './pages/Billing';
 import CancellationHistory from './pages/CancellationHistory';
 import PrintBill from './pages/PrintBill';
+import CreditDebitNotes from './pages/CreditDebitNotes';
+import NotFound from './pages/NotFound';
 import PrintBooking from './pages/PrintBooking';
 import ServiceChargeManager from './pages/ServiceChargeManager';
 import CustomerDetails from './pages/CustomerDetails';
@@ -209,6 +211,7 @@ function App() {
                         <Route path="/billing/cancellations" element={<ProtectedRoute><CancellationHistory /></ProtectedRoute>} />
                         <Route path="/billing" element={<ProtectedRoute><Billing /></ProtectedRoute>} />
                         <Route path="/print/bill/:billId" element={<ProtectedRoute><PrintBill /></ProtectedRoute>} />
+                        <Route path="/credit-debit-notes" element={<ProtectedRoute><CreditDebitNotes /></ProtectedRoute>} />
                         <Route path="/print/booking/:bookingId" element={<ProtectedRoute><PrintBooking /></ProtectedRoute>} />
                         <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
 
@@ -249,72 +252,7 @@ function App() {
                         <Route path="/customer/profile" element={<RoleBasedRoute requiredRole="CUS"><CustomerProfile /></RoleBasedRoute>} />
 
                         {/* Catch-all route for 404 handling - MUST be LAST */}
-                        <Route path="*" element={
-                          <div style={{
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            minHeight: '60vh',
-                            textAlign: 'center',
-                            padding: '20px'
-                          }}>
-                            <div style={{
-                              backgroundColor: '#fef2f2',
-                              border: '1px solid #fecaca',
-                              borderRadius: '8px',
-                              padding: '30px',
-                              maxWidth: '500px',
-                              width: '100%'
-                            }}>
-                              <h1 style={{
-                                color: '#dc2626',
-                                fontSize: '2rem',
-                                marginBottom: '15px'
-                              }}>
-                                Page Not Found
-                              </h1>
-                              <p style={{
-                                color: '#6b7280',
-                                fontSize: '16px',
-                                marginBottom: '20px'
-                              }}>
-                                The page you're looking for doesn't exist.
-                              </p>
-                              <div style={{
-                                marginTop: '20px'
-                              }}>
-                                <Link
-                                  to="/dashboard"
-                                  style={{
-                                    backgroundColor: '#3b82f6',
-                                    color: 'white',
-                                    padding: '10px 20px',
-                                    borderRadius: '6px',
-                                    textDecoration: 'none',
-                                    marginRight: '10px',
-                                    display: 'inline-block'
-                                  }}
-                                >
-                                  Go to Dashboard
-                                </Link>
-                                <Link
-                                  to="/"
-                                  style={{
-                                    backgroundColor: '#6b7280',
-                                    color: 'white',
-                                    padding: '10px 20px',
-                                    borderRadius: '6px',
-                                    textDecoration: 'none',
-                                    display: 'inline-block'
-                                  }}
-                                >
-                                  Go Home
-                                </Link>
-                              </div>
-                            </div>
-                          </div>
-                        } />
+                        <Route path="*" element={<NotFound />} />
                       </Routes>
                     </main>
                     <ConditionalFooter />

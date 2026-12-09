@@ -34,12 +34,9 @@ export class EnhancedFocusManager {
 
   // Track manual focus changes (mouse clicks, programmatic focus) - ULTRA OPTIMIZED
   trackManualFocus(fieldName) {
-    // Skip all processing in production to avoid performance issues
-    if (process.env.NODE_ENV === 'production') {
-      return;
-    }
-    
     // Quick field identification without expensive operations
+    // (runs in ALL environments — production builds need correct index
+    // tracking for Tab navigation and the end-of-form save prompt)
     const fieldIndex = this.fieldOrder.indexOf(fieldName);
     
     if (fieldIndex !== -1) {
@@ -51,8 +48,10 @@ export class EnhancedFocusManager {
         this.exitPassengerMode();
       }
       
-      // Minimal logging in development only
-      console.log(`🎯 Manual focus: ${fieldName} (${fieldIndex})`);
+      // Only log in development
+      if (process.env.NODE_ENV === 'development') {
+        console.log(`🎯 Manual focus: ${fieldName} (${fieldIndex})`);
+      }
     } else {
       // Check passenger fields only if not a main field
       const passengerIndex = this.passengerFields.indexOf(fieldName);
@@ -61,12 +60,8 @@ export class EnhancedFocusManager {
           this.enterPassengerMode();
         }
         this.passengerEntryContext.passengerFieldIndex = passengerIndex;
-        
-        console.log(`🎯 Passenger focus: ${fieldName} (${passengerIndex})`);
       }
     }
-    
-    this.performanceMetrics.focusOperations++;
   }
 
   // Get the next field in logical sequence (regardless of manual focus)

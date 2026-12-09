@@ -362,6 +362,9 @@ const ReceiptForm = ({ onBack, autoFillData }) => {
       if (formData.payment_proof) {
         payload.append('payment_proof', formData.payment_proof);
       }
+      if (formData.rc_discount_input) {
+        payload.append('rc_discount_input', formData.rc_discount_input);
+      }
       
       let response;
       if (selectedRecord) {

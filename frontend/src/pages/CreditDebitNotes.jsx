@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { apiRequest } from '../services/api';
+import api from '../services/api';
 
 const CreditDebitNotes = () => {
   const [activeTab, setActiveTab] = useState('credit');
@@ -19,8 +19,8 @@ const CreditDebitNotes = () => {
     setLoading(true);
     try {
       const [cnRes, dnRes] = await Promise.all([
-        apiRequest('/notes/credit-notes'),
-        apiRequest('/notes/debit-notes')
+        api.get('/notes/credit-notes'),
+        api.get('/notes/debit-notes')
       ]);
       if (cnRes?.success) setCreditNotes(cnRes.data || []);
       if (dnRes?.success) setDebitNotes(dnRes.data || []);
@@ -58,7 +58,7 @@ const CreditDebitNotes = () => {
         };
 
     try {
-      const res = await apiRequest(endpoint, { method: 'POST', body: JSON.stringify(payload) });
+      const res = await api.post(endpoint, payload);
       if (res?.success) {
         setForm({
           date: new Date().toISOString().split('T')[0],
@@ -78,7 +78,7 @@ const CreditDebitNotes = () => {
   const handleDelete = async (id) => {
     const endpoint = activeTab === 'credit' ? `/notes/credit-notes/${id}` : `/notes/debit-notes/${id}`;
     try {
-      await apiRequest(endpoint, { method: 'DELETE' });
+      await api.delete(endpoint);
       fetchNotes();
     } catch (err) {
       console.error('Failed to delete note:', err);

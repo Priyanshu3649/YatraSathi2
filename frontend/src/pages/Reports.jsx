@@ -260,33 +260,33 @@ const Reports = () => {
         <section className="erp-section filter-section" ref={filterFormRef}>
           <div className="section-header">JESPR Generic Reporting Engine</div>
           
-          <div className="erp-form-row-compact-5" style={{ padding: '15px' }}>
-            <div className="erp-form-group">
-              <label>Module</label>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '12px', padding: '16px', background: '#fff', borderBottom: '1px solid #e2e8f0' }}>
+            <div className="erp-form-group" style={{ margin: 0 }}>
+              <label style={{ fontWeight: 600, fontSize: '11px', color: '#475569', marginBottom: '4px', display: 'block' }}>Module</label>
               <select className="erp-input" name="module" value={filters.module} onChange={handleFilterChange}>
                 {MODULES.map(m => <option key={m} value={m.toLowerCase()}>{m}</option>)}
               </select>
             </div>
-            <div className="erp-form-group">
-              <label>Period</label>
+            <div className="erp-form-group" style={{ margin: 0 }}>
+              <label style={{ fontWeight: 600, fontSize: '11px', color: '#475569', marginBottom: '4px', display: 'block' }}>Period</label>
               <select className="erp-input" name="periodType" value={filters.periodType} onChange={handleFilterChange}>
                 {['DAILY', 'MONTHLY', 'QUARTERLY', 'ANNUAL', 'CUSTOM'].map(p => <option key={p} value={p}>{p}</option>)}
               </select>
             </div>
-            <div className="erp-form-group">
-              <label>Search</label>
+            <div className="erp-form-group" style={{ margin: 0 }}>
+              <label style={{ fontWeight: 600, fontSize: '11px', color: '#475569', marginBottom: '4px', display: 'block' }}>Search</label>
               <input type="text" className="erp-input" name="search" value={filters.search} onChange={handleFilterChange} placeholder="Name, Bill No, PNR..." />
             </div>
-            <div className="erp-form-group">
-              <label>Bill Type</label>
+            <div className="erp-form-group" style={{ margin: 0 }}>
+              <label style={{ fontWeight: 600, fontSize: '11px', color: '#475569', marginBottom: '4px', display: 'block' }}>Bill Type</label>
               <select className="erp-input" name="billType" value={filters.billType} onChange={handleFilterChange}>
                 <option value="All">All</option>
                 <option value="R">R - Reservation</option>
                 <option value="C">C - Cancellation</option>
               </select>
             </div>
-            <div className="erp-form-group">
-              <label>Payment Mode</label>
+            <div className="erp-form-group" style={{ margin: 0 }}>
+              <label style={{ fontWeight: 600, fontSize: '11px', color: '#475569', marginBottom: '4px', display: 'block' }}>Payment Mode</label>
               <select className="erp-input" name="paymentMode" value={filters.paymentMode} onChange={handleFilterChange}>
                 <option value="All">All</option>
                 <option value="CASH">CASH</option>
@@ -297,20 +297,20 @@ const Reports = () => {
                 <option value="Online">Online</option>
               </select>
             </div>
-            <div className="erp-form-group">
-              <label>Station Boy</label>
+            <div className="erp-form-group" style={{ margin: 0 }}>
+              <label style={{ fontWeight: 600, fontSize: '11px', color: '#475569', marginBottom: '4px', display: 'block' }}>Station Boy</label>
               <input type="text" className="erp-input" name="stationBoy" value={filters.stationBoy} onChange={handleFilterChange} placeholder="e.g. YTSK" />
             </div>
-            <div className="erp-form-group">
-              <label>Min Amount (₹)</label>
+            <div className="erp-form-group" style={{ margin: 0 }}>
+              <label style={{ fontWeight: 600, fontSize: '11px', color: '#475569', marginBottom: '4px', display: 'block' }}>Min Amount (₹)</label>
               <input type="number" className="erp-input" name="minAmount" value={filters.minAmount} onChange={handleFilterChange} placeholder="0" />
             </div>
-            <div className="erp-form-group">
-              <label>Max Amount (₹)</label>
+            <div className="erp-form-group" style={{ margin: 0 }}>
+              <label style={{ fontWeight: 600, fontSize: '11px', color: '#475569', marginBottom: '4px', display: 'block' }}>Max Amount (₹)</label>
               <input type="number" className="erp-input" name="maxAmount" value={filters.maxAmount} onChange={handleFilterChange} placeholder="Any" />
             </div>
-            <div className="erp-form-group">
-              <label>Sort By</label>
+            <div className="erp-form-group" style={{ margin: 0 }}>
+              <label style={{ fontWeight: 600, fontSize: '11px', color: '#475569', marginBottom: '4px', display: 'block' }}>Sort By</label>
               <div style={{ display: 'flex', gap: '4px' }}>
                 <select className="erp-input" name="sortBy" value={filters.sortBy} onChange={handleFilterChange}>
                   {SORT_OPTIONS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
@@ -321,27 +321,32 @@ const Reports = () => {
                 </select>
               </div>
             </div>
-            <div className="erp-form-group">
-              <label>Field Grouping (Multi-level)</label>
-              <div className="group-chips" style={{ display: 'flex', gap: '5px', flexWrap: 'wrap', marginTop: '5px' }}>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', padding: '14px 16px', background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
+            <div className="erp-form-group" style={{ margin: 0 }}>
+              <label style={{ fontWeight: 600, fontSize: '11px', color: '#334155', marginBottom: '6px', display: 'block' }}>Field Grouping (Multi-level)</label>
+              <div className="group-chips" style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                 {GROUP_OPTIONS[filters.module.toUpperCase()]?.map(g => (
                   <button 
                     key={g} 
+                    type="button"
                     className={`erp-chip ${groupBy.includes(g) ? 'active' : ''}`}
                     onClick={() => toggleGroup(g)}
                     style={{ 
-                      padding: '2px 8px', 
-                      fontSize: '10px', 
-                      borderRadius: '12px', 
-                      border: '1px solid #ced4da',
-                      background: groupBy.includes(g) ? '#0056b3' : '#f8f9fa',
-                      color: groupBy.includes(g) ? '#fff' : '#495057',
-                      cursor: 'pointer'
+                      padding: '4px 10px', 
+                      fontSize: '11px', 
+                      borderRadius: '14px', 
+                      border: groupBy.includes(g) ? '1px solid #0056b3' : '1px solid #cbd5e1',
+                      background: groupBy.includes(g) ? '#0056b3' : '#ffffff',
+                      color: groupBy.includes(g) ? '#fff' : '#334155',
+                      cursor: 'pointer',
+                      fontWeight: groupBy.includes(g) ? 600 : 400
                     }}
                   >
                     {prettifyColumnName(g)} {groupBy.includes(g) ? `(${groupBy.indexOf(g) + 1})` : ''}
                   </button>
-                )) || <span style={{ fontSize: '10px', color: '#999' }}>Select a module</span>}
+                )) || <span style={{ fontSize: '11px', color: '#94a3b8' }}>Select a module</span>}
               </div>
             </div>
             <div className="erp-form-group">
