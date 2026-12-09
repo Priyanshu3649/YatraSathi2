@@ -1,8 +1,6 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
+import React, { useState, useContext, useEffect } from 'react';
 import { paymentAPI } from '../services/api';
-
-// Create Payment Context
-const PaymentContext = createContext();
+import PaymentContext from './PaymentContextInstance';
 
 // Payment Provider Component
 export const PaymentProvider = ({ children }) => {

@@ -206,8 +206,8 @@ function App() {
                         <Route path="/travel-plans/:id" element={<ProtectedRoute><TravelPlanDetail /></ProtectedRoute>} />
                         <Route path="/travel-plans/edit/:id" element={<ProtectedRoute><EditTravelPlan /></ProtectedRoute>} />
                         <Route path="/travel-plans/new" element={<ProtectedRoute><EditTravelPlan /></ProtectedRoute>} />
-                        <Route path="/billing/cancellations" element={<RoleBasedRoute requiredModule="billing"><CancellationHistory /></RoleBasedRoute>} />
-                        <Route path="/billing" element={<RoleBasedRoute requiredModule="billing"><Billing /></RoleBasedRoute>} />
+                        <Route path="/billing/cancellations" element={<ProtectedRoute><CancellationHistory /></ProtectedRoute>} />
+                        <Route path="/billing" element={<ProtectedRoute><Billing /></ProtectedRoute>} />
                         <Route path="/print/bill/:billId" element={<ProtectedRoute><PrintBill /></ProtectedRoute>} />
                         <Route path="/print/booking/:bookingId" element={<ProtectedRoute><PrintBooking /></ProtectedRoute>} />
                         <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
@@ -215,22 +215,23 @@ function App() {
                         {/* Unauthorized Access Route */}
                         <Route path="/unauthorized" element={<UnauthorizedPage />} />
 
-                        {/* Admin Routes with Role-Based Access Control */}
+                        {/* Admin Routes — ADM only except station boys and customer list which also allow EMP */}
                         <Route path="/admin-dashboard" element={<RoleBasedRoute requiredRole="ADM"><DynamicAdminPanel /></RoleBasedRoute>} />
                         <Route path="/admin-panel" element={<Navigate to="/admin-dashboard" replace />} />
                         <Route path="/admin/service-charges" element={<RoleBasedRoute requiredRole="ADM"><ServiceChargeManager /></RoleBasedRoute>} />
                         <Route path="/admin/ledger" element={<RoleBasedRoute requiredRole="ADM"><CustomerLedgerPage /></RoleBasedRoute>} />
-                        <Route path="/admin/station-boys" element={<RoleBasedRoute requiredRole="ADM"><StationBoyList /></RoleBasedRoute>} />
-                        <Route path="/admin/station-boys/reconciliation" element={<RoleBasedRoute requiredRole="ADM"><StationBoyReconciliation /></RoleBasedRoute>} />
-                        <Route path="/admin/station-boys/:id/ledger" element={<RoleBasedRoute requiredRole="ADM"><StationBoyLedger /></RoleBasedRoute>} />
-                        <Route path="/admin/customers/:customerId" element={<RoleBasedRoute requiredRole="ADM"><CustomerDetails /></RoleBasedRoute>} />
+                        <Route path="/admin/station-boys" element={<RoleBasedRoute requiredRole={['ADM','EMP']}><StationBoyList /></RoleBasedRoute>} />
+                        <Route path="/admin/station-boys/reconciliation" element={<RoleBasedRoute requiredRole={['ADM','EMP']}><StationBoyReconciliation /></RoleBasedRoute>} />
+                        <Route path="/admin/station-boys/:id/ledger" element={<RoleBasedRoute requiredRole={['ADM','EMP']}><StationBoyLedger /></RoleBasedRoute>} />
+                        <Route path="/admin/customers/:customerId" element={<RoleBasedRoute requiredRole={['ADM','EMP']}><CustomerDetails /></RoleBasedRoute>} />
+                        <Route path="/admin/customers-list" element={<RoleBasedRoute requiredRole={['ADM','EMP']}><DynamicAdminPanel initialModule="customers" /></RoleBasedRoute>} />
                         <Route path="/admin/*" element={<RoleBasedRoute requiredRole="ADM"><DynamicAdminPanel /></RoleBasedRoute>} />
 
                         {/* Forensic Audit Module — ADM only */}
                         <Route path="/audit" element={<RoleBasedRoute requiredRole="ADM"><AuditTrail /></RoleBasedRoute>} />
                         <Route path="/audit/retention" element={<RoleBasedRoute requiredRole="ADM"><AuditRetentionConfig /></RoleBasedRoute>} />
 
-                        {/* Employee Routes — accessible to all employee roles (AGT, ACC, HR, CC, MKT, MGT) */}
+                        {/* Employee Routes — all users with EMP role land here */}
                         <Route path="/employee/dashboard" element={<ProtectedRoute><EmployeeDashboard /></ProtectedRoute>} />
                         <Route path="/employee/*" element={<ProtectedRoute><EmployeeDashboard /></ProtectedRoute>} />
 

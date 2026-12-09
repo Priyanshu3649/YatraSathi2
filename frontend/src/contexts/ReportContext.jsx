@@ -1,8 +1,6 @@
-import React, { createContext, useState, useContext, useCallback } from 'react';
+import React, { useState, useContext, useCallback } from 'react';
 import axios from 'axios';
-
-// Create Report Context
-const ReportContext = createContext();
+import ReportContext from './ReportContextInstance';
 
 // Report Provider Component
 export const ReportProvider = ({ children }) => {

@@ -40,10 +40,8 @@ const Login = () => {
   const redirectByRole = (role) => {
     if (role === 'ADM') {
       navigate('/admin-dashboard');
-    } else if (['AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT'].includes(role)) {
-      // All employee roles land on the unified employee dashboard
-      // EmployeeDashboard internally routes to the right sub-dashboard based on role
-      navigate('/employee/dashboard');
+    } else if (role === 'EMP') {
+      navigate('/dashboard');
     } else {
       navigate('/customer/dashboard');
     }

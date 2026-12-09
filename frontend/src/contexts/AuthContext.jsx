@@ -1,8 +1,6 @@
-import React, { createContext, useState, useContext, useEffect, useRef } from 'react';
+import React, { useState, useContext, useEffect, useRef } from 'react';
 import { authAPI, sessionAPI } from '../services/api';
-
-// Create Auth Context
-const AuthContext = createContext();
+import AuthContext from './AuthContextInstance';
 
 /**
  * Compute current financial year label using April 1 rollover (India standard).

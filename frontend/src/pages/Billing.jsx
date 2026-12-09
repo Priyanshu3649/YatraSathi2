@@ -511,27 +511,8 @@ const Billing = () => {
     }
   }, [isEditing, billingMode]);
 
-  // Monitor formData changes for debugging and validation
+  // Monitor formData changes for validation
   useEffect(() => {
-    if (process.env.NODE_ENV === 'development') {
-      console.log('📝 Form data updated:', {
-        journeyDate: formData.journeyDate,
-        journeyDateValid: formData.journeyDate && /^\d{4}-\d{2}-\d{2}$/.test(formData.journeyDate),
-        customerName: formData.customerName,
-        fromStation: formData.fromStation,
-        toStation: formData.toStation,
-        bookingId: formData.bookingId
-      });
-      
-      // Check if journeyDate input exists in DOM
-      const journeyDateInput = document.querySelector('input[name="journeyDate"]');
-      if (journeyDateInput) {
-        console.log('🔍 Journey date input found in DOM, value:', journeyDateInput.value);
-      } else {
-        console.log('❌ Journey date input NOT found in DOM');
-      }
-    }
-    
     // Validate journey date format
     if (formData.journeyDate && !/^\d{4}-\d{2}-\d{2}$/.test(formData.journeyDate)) {
       console.warn('⚠️ Invalid journey date format:', formData.journeyDate);
@@ -1018,7 +999,9 @@ const Billing = () => {
 
     try {
       const isEmployee = user && (
-        ['AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT', 'ADM'].includes(user.us_roid) ||
+        user.us_roid === 'EMP' ||
+        user.us_usertype === 'employee' ||
+        user.us_roid === 'ADM' ||
         user.us_usertype === 'admin' ||
         user.usertype === 'admin'
       );

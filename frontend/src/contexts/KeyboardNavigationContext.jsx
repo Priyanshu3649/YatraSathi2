@@ -2,9 +2,8 @@
 // Central Keyboard Engine - Single Source of Truth for ALL keyboard navigation
 // NO COMPONENT MAY IMPLEMENT KEYBOARD LOGIC INDEPENDENTLY
 
-import React, { createContext, useContext, useState, useEffect, useRef, useCallback, useMemo } from 'react';
-
-const KeyboardNavigationContext = createContext();
+import React, { useContext, useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import KeyboardNavigationContext from './KeyboardNavigationContextInstance';
 
 export const useKeyboardNavigation = () => {
   const context = useContext(KeyboardNavigationContext);

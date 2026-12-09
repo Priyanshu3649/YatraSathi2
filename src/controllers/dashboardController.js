@@ -276,17 +276,15 @@ const getAdminDashboard = async (req, res) => {
  */
 const getEmployeeDashboard = async (req, res) => {
   try {
-    const userId = req.user.us_usid;
-
-    // Get employee bookings
+    // Employees have access to all operational data (not just their own)
     const bookings = await BookingTVL.findAll({
-      where: { bk_agent: userId },
+      where: { bk_status: { [Op.ne]: 'INA' } },
       order: [['edtm', 'DESC']],
       limit: 5
     });
 
     const totalBookings = await BookingTVL.count({
-      where: { bk_agent: userId }
+      where: { bk_status: { [Op.ne]: 'INA' } }
     });
 
     const dashboardData = {

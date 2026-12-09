@@ -27,8 +27,8 @@ router.use(authMiddleware);
 
 // Check if user is an employee or admin
 router.use((req, res, next) => {
-  const allowedRoles = ['AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT', 'ADM'];
-  if (!allowedRoles.includes(req.user.us_roid) && req.user.us_usertype !== 'admin') {
+  const allowedRoles = ['EMP', 'ADM', 'AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT']; // AGT etc kept for backward compat
+  if (!allowedRoles.includes(req.user.us_roid) && req.user.us_usertype !== 'admin' && req.user.us_usertype !== 'employee') {
     return res.status(403).json({ 
       success: false, 
       error: { code: 'FORBIDDEN', message: 'Access denied. Employee or Admin role required.' } 
@@ -57,7 +57,7 @@ router.get('/corporate/customers', getCorporateCustomers);
 
 // Agent Dashboard Routes
 router.get('/agent/dashboard', (req, res, next) => {
-  const agentRoles = ['AGT', 'ACC', 'CC', 'MKT', 'MGT'];
+  const agentRoles = ['EMP', 'AGT', 'ACC', 'CC', 'MKT', 'MGT'];
   if (!agentRoles.includes(req.user.us_roid) && req.user.us_usertype !== 'admin') {
     return res.status(403).json({ 
       success: false, 

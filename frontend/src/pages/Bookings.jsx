@@ -276,8 +276,10 @@ const Bookings = () => {
       
       // Check if user is admin or employee
       const isEmployee = user && (
-        ['AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT', 'ADM'].includes(user.us_roid) ||
-        user.us_usertype === 'admin' || 
+        user.us_roid === 'EMP' ||
+        user.us_usertype === 'employee' ||
+        user.us_roid === 'ADM' ||
+        user.us_usertype === 'admin' ||
         user.usertype === 'admin'
       );
       

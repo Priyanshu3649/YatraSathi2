@@ -7,6 +7,41 @@ const upload = require('../middleware/uploadMiddleware');
 // Apply authentication middleware to all routes
 router.use(authMiddleware);
 
+// ── Role guards ─────────────────────────────────────────────────────────────
+// Admin = full access. Employee = customer list only. Customer = nothing here.
+const isAdmin = (req) => {
+  const userType = (req.user.us_usertype || req.user.usertype || '').toLowerCase();
+  return userType === 'admin' || req.user.us_roid === 'ADM';
+};
+const isEmployee = (req) => {
+  const userType = (req.user.us_usertype || req.user.usertype || '').toLowerCase();
+  return userType === 'employee' || req.user.us_roid === 'EMP';
+};
+
+const adminOnly = (req, res, next) => {
+  if (!isAdmin(req)) {
+    return res.status(403).json({ success: false, error: { code: 'FORBIDDEN', message: 'Admin access required.' } });
+  }
+  next();
+};
+
+const adminOrEmployee = (req, res, next) => {
+  if (!isAdmin(req) && !isEmployee(req)) {
+    return res.status(403).json({ success: false, error: { code: 'FORBIDDEN', message: 'Employee or Admin access required.' } });
+  }
+  next();
+};
+
+// Customers section: employees + admins
+router.use('/customers', adminOrEmployee);
+
+// Everything else in /security: admins only
+// (skip /customers which is already guarded by adminOrEmployee above)
+router.use((req, res, next) => {
+  if (req.path.startsWith('/customers')) return next();
+  return adminOnly(req, res, next);
+});
+
 // ==================== APPLICATION ROUTES ====================
 router.get('/applications', securityController.getAllApplications);
 router.post('/applications', securityController.createApplication);

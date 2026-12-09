@@ -29,8 +29,10 @@ const getAvailableYears = async (req, res) => {
     const masterDb = process.env.DB_NAME_TVL || 'TVL_001';
     let rows;
     
-    // Admins have access to all active financial years
-    if (userRole === 'ADM' || userType === 'admin') {
+    // Admins AND employees have access to all active financial years
+    // (employees get full operational access per the 3-role model)
+    if (userRole === 'ADM' || userType === 'admin' ||
+        userRole === 'EMP' || userType === 'employee') {
       rows = await sequelize.query(
         `SELECT fy_id, fy_label AS fy_name, fy_code AS fy_desc FROM \`${masterDb}\`.financial_years WHERE is_active = 1 ORDER BY fy_label ASC`,
         { type: sequelize.QueryTypes.SELECT }

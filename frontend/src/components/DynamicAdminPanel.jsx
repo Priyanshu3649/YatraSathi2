@@ -28,6 +28,22 @@ const DynamicAdminPanel = ({ initialModule = 'applications' }) => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [activeModule, setActiveModule] = useState(initialModule);
+
+  // ── Role helpers ─────────────────────────────────────────────────────────
+  // Admin sees everything; Employee only sees Customer List + Station Boys
+  const isAdminUser =
+    user?.us_roid === 'ADM' || (user?.us_usertype || '').toLowerCase() === 'admin';
+  const isEmployeeUser =
+    user?.us_roid === 'EMP' || (user?.us_usertype || '').toLowerCase() === 'employee';
+  // Modules an employee may open inside this panel
+  const EMPLOYEE_ALLOWED_MODULES = ['customers', 'stationBoys'];
+
+  // If an employee lands on a module they can't access, snap to Customer List
+  useEffect(() => {
+    if (isEmployeeUser && !EMPLOYEE_ALLOWED_MODULES.includes(activeModule)) {
+      setActiveModule('customers');
+    }
+  }, [isEmployeeUser, activeModule]);
   const [data, setData] = useState([]);
   const [filteredData, setFilteredData] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -1490,17 +1506,23 @@ const DynamicAdminPanel = ({ initialModule = 'applications' }) => {
       {/* Top Menu Bar - Static */}
       <div className="erp-menu-bar">
         <div className="erp-menu-item" onClick={() => navigate('/dashboard')}>← Start</div>
-        <div className="erp-menu-item" onClick={() => handleModuleChange('applications')}>Application</div>
-        <div className="erp-menu-item" onClick={() => handleModuleChange('modules')}>Module</div>
-        <div className="erp-menu-item" onClick={() => handleModuleChange('operations')}>Operation</div>
-        <div className="erp-menu-item" onClick={() => handleModuleChange('roles')}>Role List</div>
-        <div className="erp-menu-item" onClick={() => handleModuleChange('users')}>User List</div>
-        <div className="erp-menu-item" onClick={() => handleModuleChange('rolePermissions')}>Role Permission</div>
-        <div className="erp-menu-item" onClick={() => handleModuleChange('userPermissions')}>User Permission</div>
-        <div className="erp-menu-item" onClick={() => handleModuleChange('bookings')}>Bookings</div>
-        <div className="erp-menu-item" onClick={() => handleModuleChange('billings')}>Billings</div>
-        <div className="erp-menu-item" onClick={() => handleModuleChange('payments')}>Payments</div>
-        <div className="erp-user-info">ADMINISTRATOR ⚙</div>
+        {isAdminUser && (
+          <>
+            <div className="erp-menu-item" onClick={() => handleModuleChange('applications')}>Application</div>
+            <div className="erp-menu-item" onClick={() => handleModuleChange('modules')}>Module</div>
+            <div className="erp-menu-item" onClick={() => handleModuleChange('operations')}>Operation</div>
+            <div className="erp-menu-item" onClick={() => handleModuleChange('roles')}>Role List</div>
+            <div className="erp-menu-item" onClick={() => handleModuleChange('users')}>User List</div>
+            <div className="erp-menu-item" onClick={() => handleModuleChange('rolePermissions')}>Role Permission</div>
+            <div className="erp-menu-item" onClick={() => handleModuleChange('userPermissions')}>User Permission</div>
+            <div className="erp-menu-item" onClick={() => handleModuleChange('bookings')}>Bookings</div>
+            <div className="erp-menu-item" onClick={() => handleModuleChange('billings')}>Billings</div>
+            <div className="erp-menu-item" onClick={() => handleModuleChange('payments')}>Payments</div>
+          </>
+        )}
+        <div className="erp-menu-item" onClick={() => handleModuleChange('customers')}>Customers</div>
+        <div className="erp-menu-item" onClick={() => handleModuleChange('stationBoys')}>Station Boys</div>
+        <div className="erp-user-info">{isAdminUser ? 'ADMINISTRATOR ⚙' : 'EMPLOYEE ⚙'}</div>
       </div>
 
       {/* Toolbar - Static */}
@@ -1583,6 +1605,7 @@ const DynamicAdminPanel = ({ initialModule = 'applications' }) => {
       <div className="erp-main-content">
         {/* Left Sidebar Navigation */}
         <div className="erp-nav-sidebar">
+          {isAdminUser && (
           <div className="erp-nav-section">
             <div 
               className={`erp-nav-item expandable ${expandedNav.master ? 'expanded' : ''}`}
@@ -1613,7 +1636,9 @@ const DynamicAdminPanel = ({ initialModule = 'applications' }) => {
               </>
             )}
           </div>
+          )}
 
+          {isAdminUser && (
           <div className="erp-nav-section">
             <div 
               className={`erp-nav-item expandable ${expandedNav.security ? 'expanded' : ''}`}
@@ -1666,25 +1691,33 @@ const DynamicAdminPanel = ({ initialModule = 'applications' }) => {
                   User Permission
                 </div>
                 <div 
-                  className={`erp-nav-item sub-item ${activeModule === 'customers' ? 'active' : ''}`}
-                  onClick={() => handleModuleChange('customers')}
-                >
-                  Customer List
-                </div>
-                <div 
                   className={`erp-nav-item sub-item ${activeModule === 'employees' ? 'active' : ''}`}
                   onClick={() => handleModuleChange('employees')}
                 >
                   Employee Management
                 </div>
-                <div 
-                  className={`erp-nav-item sub-item ${activeModule === 'stationBoys' ? 'active' : ''}`}
-                  onClick={() => handleModuleChange('stationBoys')}
-                >
-                  Station Boys (NEW)
-                </div>
               </>
             )}
+          </div>
+          )}
+
+          {/* Operations — employees + admins */}
+          <div className="erp-nav-section">
+            <div className="erp-nav-item" style={{ fontWeight: 'bold', color: '#4169E1' }}>
+              Operations
+            </div>
+            <div 
+              className={`erp-nav-item sub-item ${activeModule === 'customers' ? 'active' : ''}`}
+              onClick={() => handleModuleChange('customers')}
+            >
+              Customer List
+            </div>
+            <div 
+              className={`erp-nav-item sub-item ${activeModule === 'stationBoys' ? 'active' : ''}`}
+              onClick={() => handleModuleChange('stationBoys')}
+            >
+              Station Boys
+            </div>
           </div>
         </div>
 

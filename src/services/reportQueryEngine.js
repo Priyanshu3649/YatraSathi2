@@ -310,7 +310,7 @@ class ReportQueryEngine {
     }
     
     // Employees can only see their own data or data they're assigned to
-    if (us_usertype === 'employee' || ['AGT', 'ACC', 'HR', 'CC', 'MKT'].includes(us_roid)) {
+    if (us_usertype === 'employee' || ['EMP', 'AGT', 'ACC', 'HR', 'CC', 'MKT'].includes(us_roid)) {
       switch (tableDef.alias) {
         case 'bkBooking':
           return `(bkBooking.bk_agent = ? OR bkBooking.bk_usid = ?)`;

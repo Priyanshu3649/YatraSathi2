@@ -76,7 +76,7 @@ const canEditBooking = async (req, res, next) => {
 
     // If user is admin or employee, allow editing
     // Using hardcoded roles for now, matching TVL conventions
-    const isAdminOrEmployee = ['ADM', 'AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT'].includes(userRole);
+    const isAdminOrEmployee = ['ADM', 'EMP', 'AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT'].includes(userRole);
     if (isAdminOrEmployee) {
       return next();
     }
@@ -159,7 +159,7 @@ const canViewBooking = async (req, res, next) => {
     const userRole = req.user.us_roid;
 
     // If user is admin or employee, allow viewing
-    const isAdminOrEmployee = ['ADM', 'AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT'].includes(userRole);
+    const isAdminOrEmployee = ['ADM', 'EMP', 'AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT'].includes(userRole);
     if (isAdminOrEmployee) {
       return next();
     }
@@ -231,7 +231,7 @@ const canCancelBooking = async (req, res, next) => {
     const userRole = req.user.us_roid;
 
     // If user is admin or employee, allow cancellation
-    const isAdminOrEmployee = ['ADM', 'AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT'].includes(userRole);
+    const isAdminOrEmployee = ['ADM', 'EMP', 'AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT'].includes(userRole);
     if (isAdminOrEmployee) {
       return next();
     }

@@ -540,7 +540,7 @@ const getAllBookings = async (req, res) => {
     const where = queryHelper.buildWhereClause(req.query, filterMap);
 
     // Check if user is admin or employee
-    const allowedRoles = ['AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT', 'ADM'];
+    const allowedRoles = ['EMP', 'ADM', 'AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT'];
     const checkAdmin = (req.user.us_usertype || req.user.usertype || '').toLowerCase() === 'admin';
     const checkRoidAdmin = (req.user.us_roid || '').toLowerCase() === 'admin' || req.user.us_roid === 'ADM';
     const isAuthorizedEmployee = allowedRoles.includes(req.user.us_roid) || checkAdmin || checkRoidAdmin;
@@ -661,7 +661,7 @@ const getBookingById = async (req, res) => {
     }
     
     // Check if user has permission to view this booking
-    const allowedRoles = ['AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT', 'ADM'];
+    const allowedRoles = ['EMP', 'ADM', 'AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT'];
     const isEmployeeOrAdmin = allowedRoles.includes(req.user.us_roid) || req.user.us_usertype === 'admin';
     const userPhone = (req.user.us_phone || '').replace(/\D/g, '');
     const isOwner = booking.bk_usid === req.user.us_usid || (userPhone && userPhone.length >= 10 && booking.bk_phonenumber === userPhone);
@@ -1286,7 +1286,7 @@ const getBookingPassengers = async (req, res) => {
     }
     
     // Check if user has permission to view this booking
-    const allowedRoles = ['AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT', 'ADM'];
+    const allowedRoles = ['EMP', 'ADM', 'AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT'];
     const isEmployeeOrAdmin = allowedRoles.includes(req.user.us_roid) || req.user.us_usertype === 'admin';
     const userPhone = (req.user.us_phone || '').replace(/\D/g, '');
     const isOwner = booking.bk_usid === req.user.us_usid || (userPhone && userPhone.length >= 10 && booking.bk_phonenumber === userPhone);
@@ -1431,7 +1431,7 @@ const searchBookings = async (req, res) => {
     }
 
     // Apply user-specific filters
-    if (['AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT'].includes(req.user.us_roid)) {
+    if (['EMP', 'AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT'].includes(req.user.us_roid)) {
       // Regular employees can only see their assigned bookings
       whereConditions.bk_agent = req.user.us_usid;
     } else if (req.user.us_roid === 'CUS') {

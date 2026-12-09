@@ -31,6 +31,7 @@ const getUserRole = () => {
     if (userStr) {
       const user = JSON.parse(userStr);
       if (user.us_usertype === 'admin' || user.usertype === 'admin') return 'ADM';
+      if (user.us_usertype === 'employee' || user.usertype === 'employee') return 'EMP';
       return user.us_roid || user.role || 'CUS';
     }
 
@@ -42,6 +43,7 @@ const getUserRole = () => {
       if (payload.us_roid) return payload.us_roid;
       if (payload.id) {
         if (payload.id.startsWith('CUS')) return 'CUS';
+        if (payload.id.startsWith('EMP')) return 'EMP';
         return 'ADM'; // Default non-customer fallback to 'ADM'
       }
     }
@@ -425,7 +427,7 @@ export const bookingAPI = {
     const userRole = getUserRole();
 
     // Use employee-specific endpoint for employee roles
-    const isEmployee = ['AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT', 'ADM'].includes(userRole);
+    const isEmployee = ['EMP', 'ADM', 'AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT'].includes(userRole);
     const queryParams = new URLSearchParams(params).toString();
     const baseUrl = isEmployee
       ? `${API_BASE_URL}/employee/bookings`
@@ -625,7 +627,7 @@ export const bookingAPI = {
     }
 
     // Use appropriate endpoint based on user role
-    const isEmployee = ['AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT', 'ADM'].includes(userRole);
+    const isEmployee = ['EMP', 'ADM', 'AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT'].includes(userRole);
     const url = isEmployee
       ? `${API_BASE_URL}/employee/bookings/${bookingId}/passengers`  // Employee/Admin route
       : `${API_BASE_URL}/customer/bookings/${bookingId}/passengers`; // Customer route
@@ -934,7 +936,7 @@ export const paymentAPI = {
     const userRole = getUserRole();
 
     // Use employee-specific endpoint for non-customer roles
-    const isEmployee = ['AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT', 'ADM'].includes(userRole);
+    const isEmployee = ['EMP', 'ADM', 'AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT'].includes(userRole);
     const url = isEmployee
       ? `${API_BASE_URL}/employee/customers/search?q=${encodeURIComponent(searchTerm)}`
       : `${API_BASE_URL}/customer/search?q=${encodeURIComponent(searchTerm)}`;
@@ -958,7 +960,7 @@ export const paymentAPI = {
     const userRole = getUserRole();
 
     // Use employee-specific endpoint for non-customer roles
-    const isEmployee = ['AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT', 'ADM'].includes(userRole);
+    const isEmployee = ['EMP', 'ADM', 'AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT'].includes(userRole);
     const url = isEmployee
       ? `${API_BASE_URL}/employee/customers/${customerId}`
       : `${API_BASE_URL}/customer/${customerId}`;
@@ -1337,7 +1339,7 @@ export const billingAPI = {
     const userRole = getUserRole();
 
     // Use employee-specific endpoint for employee roles
-    const isEmployee = ['AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT', 'ADM'].includes(userRole);
+    const isEmployee = ['EMP', 'ADM', 'AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT'].includes(userRole);
     const baseUrl = isEmployee
       ? `${API_BASE_URL}/employee/billing`
       : `${API_BASE_URL}/billing/my-bills`;
@@ -1364,7 +1366,7 @@ export const billingAPI = {
     const userRole = getUserRole();
 
     // Use employee-specific endpoint for employee roles
-    const isEmployee = ['AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT', 'ADM'].includes(userRole);
+    const isEmployee = ['EMP', 'ADM', 'AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT'].includes(userRole);
     const queryParams = new URLSearchParams(params).toString();
     const baseUrl = isEmployee
       ? `${API_BASE_URL}/employee/billing`
@@ -1403,7 +1405,7 @@ export const billingAPI = {
 
   getPrintableBill: async (billId) => {
     const userRole = getUserRole();
-    const isEmployee = ['AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT', 'ADM'].includes(userRole);
+    const isEmployee = ['EMP', 'ADM', 'AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT'].includes(userRole);
     const basePath = isEmployee ? `${API_BASE_URL}/employee/billing` : `${API_BASE_URL}/billing`;
     const response = await fetch(`${basePath}/print/${encodeURIComponent(billId)}`, {
       method: 'GET',
@@ -1423,7 +1425,7 @@ export const billingAPI = {
   // Download bill as PDF (PDFKit server-side, triggers browser download)
   downloadBillPDF: async (billId, billNumber) => {
     const userRole = getUserRole();
-    const isEmployee = ['AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT', 'ADM'].includes(userRole);
+    const isEmployee = ['EMP', 'ADM', 'AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT'].includes(userRole);
     const basePath = isEmployee ? `${API_BASE_URL}/employee/billing` : `${API_BASE_URL}/billing`;
 
     const response = await fetch(`${basePath}/download/${encodeURIComponent(billId)}`, {
@@ -1498,7 +1500,7 @@ export const billingAPI = {
   // Cancel bill
   cancelBill: async (id, cancellationData) => {
     const userRole = getUserRole();
-    const isEmployee = ['AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT', 'ADM'].includes(userRole);
+    const isEmployee = ['EMP', 'ADM', 'AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT'].includes(userRole);
     const basePath = isEmployee ? `${API_BASE_URL}/employee/billing` : `${API_BASE_URL}/billing`;
     const response = await fetch(`${basePath}/${id}/cancel`, {
       method: 'POST',
@@ -1517,7 +1519,7 @@ export const billingAPI = {
 
   getCancellationHistory: async (params = {}) => {
     const userRole = getUserRole();
-    const isEmployee = ['AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT', 'ADM'].includes(userRole);
+    const isEmployee = ['EMP', 'ADM', 'AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT'].includes(userRole);
     const basePath = isEmployee ? `${API_BASE_URL}/employee/billing` : `${API_BASE_URL}/billing`;
     const query = new URLSearchParams(params).toString();
     const url = query ? `${basePath}/cancellations/history?${query}` : `${basePath}/cancellations/history`;
@@ -1598,7 +1600,7 @@ export const billingAPI = {
     const userRole = getUserRole();
 
     // Use employee-specific endpoint for employee roles
-    const isEmployee = ['AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT', 'ADM'].includes(userRole);
+    const isEmployee = ['EMP', 'ADM', 'AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT'].includes(userRole);
     const url = isEmployee
       ? `${API_BASE_URL}/employee/billing/booking/${bookingId}`
       : `${API_BASE_URL}/billing/booking/${bookingId}`;
@@ -1626,7 +1628,7 @@ export const customerAPI = {
     const userRole = getUserRole();
 
     // Use employee-specific endpoint for non-customer roles
-    const isEmployee = ['AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT', 'ADM'].includes(userRole);
+    const isEmployee = ['EMP', 'ADM', 'AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT'].includes(userRole);
     const url = isEmployee
       ? `${API_BASE_URL}/employee/customers/search?q=${encodeURIComponent(searchTerm)}`
       : `${API_BASE_URL}/customer/search?q=${encodeURIComponent(searchTerm)}`;
@@ -1650,7 +1652,7 @@ export const customerAPI = {
     const userRole = getUserRole();
 
     // Use employee-specific endpoint for non-customer roles
-    const isEmployee = ['AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT', 'ADM'].includes(userRole);
+    const isEmployee = ['EMP', 'ADM', 'AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT'].includes(userRole);
     const url = isEmployee
       ? `${API_BASE_URL}/employee/customers/phone/${encodeURIComponent(phoneNumber)}`
       : `${API_BASE_URL}/customer/phone/${encodeURIComponent(phoneNumber)}`;
@@ -1678,7 +1680,7 @@ export const customerAPI = {
     const userRole = getUserRole();
 
     // Use employee-specific endpoint for non-customer roles
-    const isEmployee = ['AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT', 'ADM'].includes(userRole);
+    const isEmployee = ['EMP', 'ADM', 'AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT'].includes(userRole);
     const url = isEmployee
       ? `${API_BASE_URL}/employee/customers/${customerId}`
       : `${API_BASE_URL}/customer/${customerId}`;

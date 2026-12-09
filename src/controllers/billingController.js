@@ -1062,11 +1062,11 @@ const getAllBills = async (req, res) => {
 
     // Check permissions
     const usertype = (req.user.us_usertype || req.user.usertype || '').toLowerCase();
-    const isEmployee = usertype === 'employee' || ['AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT', 'ADM'].includes(req.user.us_roid);
+    const isEmployee = usertype === 'employee' || ['EMP', 'ADM', 'AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT'].includes(req.user.us_roid);
     const isAdmin = usertype === 'admin' || req.user.us_roid === 'ADM' || req.user.us_roid === 'admin';
     
     if (!isAdmin) {
-      if (['AGT', 'ACC', 'MGT'].includes(req.user.us_roid)) {
+      if (['EMP', 'AGT', 'ACC', 'MGT'].includes(req.user.us_roid)) {
         // Allowed to see all
       } else if (isEmployee) {
         const { EmployeeTVL: Employee } = require('../models');

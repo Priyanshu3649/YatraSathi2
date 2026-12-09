@@ -77,7 +77,8 @@ const Header = () => {
                 )}
 
                 {/* Employee/Admin Navigation */}
-                {(user.us_usertype === 'admin' || user.us_usertype === 'employee' || user.us_roid === 'ADM' || user.us_roid === 'AGT' || user.us_roid === 'ACC' || user.us_roid === 'HR' || user.us_roid === 'CC' || user.us_roid === 'MKT' || user.us_roid === 'MGT') && (
+                {(user.us_usertype === 'admin' || user.us_usertype === 'employee' ||
+                  user.us_roid === 'ADM' || user.us_roid === 'EMP') && (
                   <>
                     <li><Link to="/dashboard" className={isActive('/dashboard') ? 'active' : ''}>Dashboard</Link></li>
                     <li><Link to="/bookings" className={isActive('/bookings') ? 'active' : ''}>Bookings</Link></li>

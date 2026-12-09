@@ -60,15 +60,17 @@ const checkUserFYPermission = async (userId, fy) => {
       return true;
     }
 
-    // Customers automatically get access to the current financial year (2026-27)
-    if (user && user.us_usertype === 'customer') {
-      // Check if requested FY is the current FY (2026-27)
+    // Customers and employees automatically get access to active financial
+    // years without requiring explicit user_financial_years rows.
+    if (user && (user.us_usertype === 'customer' || user.us_usertype === 'employee'
+                 || user.us_roid === 'EMP')) {
+      // Grant access if the requested FY is active
       const [currentFY] = await sequelize.query(
         `SELECT 1 FROM \`${masterDb}\`.financial_years WHERE fy_label = ? AND is_active = 1`,
         { replacements: [fy], type: sequelize.QueryTypes.SELECT }
       );
       if (currentFY) {
-        return true; // Auto-grant customers access to active FY
+        return true; // Auto-grant access to any active FY
       }
     }
 

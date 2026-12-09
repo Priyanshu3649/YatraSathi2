@@ -26,7 +26,7 @@ const Dashboard = () => {
       
       if (user && (user.us_usertype === 'admin' || user.us_roid === 'ADM')) {
         data = await dashboardAPI.getAdminStats();
-      } else if (user && (user.us_usertype === 'employee' || ['AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT'].includes(user.us_roid))) {
+      } else if (user && (user.us_usertype === 'employee' || user.us_roid === 'EMP')) {
         data = await dashboardAPI.getEmployeeStats();
       } else {
         data = await dashboardAPI.getCustomerStats();

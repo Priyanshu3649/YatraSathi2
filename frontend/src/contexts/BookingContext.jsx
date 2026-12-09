@@ -1,8 +1,6 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
+import React, { useState, useContext, useEffect } from 'react';
 import { bookingAPI } from '../services/api';
-
-// Create Booking Context
-const BookingContext = createContext();
+import BookingContext from './BookingContextInstance';
 
 // Booking Provider Component
 export const BookingProvider = ({ children }) => {

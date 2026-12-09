@@ -99,7 +99,7 @@ const getEmployeeById = async (req, res) => {
 const createEmployee = async (req, res) => {
   try {
     // Only admin can create employees
-    if (req.user.us_usertype !== 'admin') {
+    if (req.user.us_usertype !== 'admin' && req.user.us_roid !== 'ADM') {
       return res.status(403).json({ message: 'Access denied' });
     }
     
@@ -149,8 +149,8 @@ const createEmployee = async (req, res) => {
     const employeeId = `EMP${timestamp}`;
     const employeeNumber = `E${Math.floor(1000 + Math.random() * 9000)}${timestamp.slice(-3)}`; // E + 4 digit number + 3 digits from timestamp
     
-    // Determine role — use form-submitted roleId, fall back to 'AGT'
-    const assignedRole = roleId || us_roid || 'AGT';
+    // Determine role — always EMP for employees
+    const assignedRole = 'EMP';
 
     // Create new user
     const user = await User.create({

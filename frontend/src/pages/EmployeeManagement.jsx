@@ -336,12 +336,7 @@ const EmployeeManagement = () => {
                   value={formData.roleId}
                   onChange={handleInputChange}
                 >
-                  <option value="">Select Role</option>
                   <option value="EMP">Employee</option>
-                  <option value="MGR">Manager</option>
-                  <option value="HR">HR</option>
-                  <option value="ACC">Accountant</option>
-                  <option value="ADM">Admin</option>
                 </select>
               </div>
             </div>

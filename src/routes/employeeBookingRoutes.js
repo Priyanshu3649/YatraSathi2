@@ -24,7 +24,7 @@ router.use(authMiddleware);
 // Check if user is an employee (has employee role)
 router.use((req, res, next) => {
   // Allow access for employees and admin
-  const allowedRoles = ['AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT', 'ADM'];
+  const allowedRoles = ['EMP', 'ADM', 'AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT'];
   if (!allowedRoles.includes(req.user.us_roid)) {
     return res.status(403).json({ 
       success: false, 
