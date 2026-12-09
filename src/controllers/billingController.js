@@ -970,7 +970,7 @@ const getCustomerBills = async (req, res) => {
       paymentMode: billData.bl_payment_mode,
       paymentReference: billData.bl_payment_reference,
       billDate: billData.bl_billing_date || billData.bl_bill_date,
-      createdOn: billData.bl_created_at,
+      createdOn: billData.entered_on || billData.bl_created_at || billData.edtm || null,
     }));
 
     res.json({
@@ -1313,8 +1313,10 @@ const getBillById = async (req, res) => {
       paymentMode: billData.bl_payment_mode,
       paymentReference: billData.bl_payment_reference,
       billDate: billData.bl_billing_date,
-      createdOn: billData.bl_created_at,
-      createdBy: billData.bl_created_by,
+      createdOn: billData.entered_on || billData.bl_created_at || billData.edtm || null,
+      createdBy: billData.entered_by || billData.bl_created_by || billData.eby || null,
+       modifiedBy: billData.modified_by || billData.bl_modified_by || billData.mby || null,
+       modifiedOn: billData.modified_on || billData.bl_modified_at || billData.mdtm || null,
       remarks: billData.bl_remarks || '', 
       status: billData.bl_status || billData.status || 'CNF'
     };
@@ -1586,8 +1588,10 @@ const updateBill = async (req, res) => {
       paymentMode: billData.bl_payment_mode,
       paymentReference: billData.bl_payment_reference,
       billDate: billData.bl_billing_date,
-      createdOn: billData.bl_created_at,
-      createdBy: billData.bl_created_by,
+      createdOn: billData.entered_on || billData.bl_created_at || billData.edtm || null,
+      createdBy: billData.entered_by || billData.bl_created_by || billData.eby || null,
+       modifiedBy: billData.modified_by || billData.bl_modified_by || billData.mby || null,
+       modifiedOn: billData.modified_on || billData.bl_modified_at || billData.mdtm || null,
       remarks: '', // Default empty remarks
       status: 'DRF' // Default status
     };
@@ -1699,8 +1703,10 @@ const finalizeBill = async (req, res) => {
       paymentMode: billData.bl_payment_mode,
       paymentReference: billData.bl_payment_reference,
       billDate: billData.bl_billing_date,
-      createdOn: billData.bl_created_at,
-      createdBy: billData.bl_created_by,
+      createdOn: billData.entered_on || billData.bl_created_at || billData.edtm || null,
+      createdBy: billData.entered_by || billData.bl_created_by || billData.eby || null,
+       modifiedBy: billData.modified_by || billData.bl_modified_by || billData.mby || null,
+       modifiedOn: billData.modified_on || billData.bl_modified_at || billData.mdtm || null,
       remarks: '', // Default empty remarks
       status: 'DRF' // Default status
     };
@@ -2304,10 +2310,14 @@ const searchBills = async (req, res) => {
         paymentMode: billData.bl_payment_mode,
         paymentReference: billData.bl_payment_reference,
         billDate: billData.bl_billing_date,
-        createdOn: billData.bl_created_at,
-        createdBy: billData.bl_created_by,
-        remarks: '', // Default empty remarks
-        status: 'DRF' // Default status
+        createdOn: billData.entered_on || billData.bl_created_at || billData.edtm || null,
+        createdBy: billData.entered_by || billData.bl_created_by || billData.eby || null,
+       modifiedBy: billData.modified_by || billData.bl_modified_by || billData.mby || null,
+       modifiedOn: billData.modified_on || billData.bl_modified_at || billData.mdtm || null,
+        modifiedOn: billData.modified_on || billData.bl_modified_at || billData.mdtm || null,
+        modifiedBy: billData.modified_by || billData.bl_modified_by || billData.mby || null,
+        remarks: billData.bl_remarks || '',
+        status: billData.bl_status || billData.status || 'CNF'
       };
     });
 

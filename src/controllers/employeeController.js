@@ -115,17 +115,27 @@ const createEmployee = async (req, res) => {
       address,
       city,
       state,
-      pincode
+      pincode,
+      roleId,         // role submitted from the form (e.g. 'AGT', 'ACC', 'HR')
+      us_roid         // also accept the mapped field name from the frontend
     } = req.body;
+
+    // Validate required fields
+    if (!email || !name) {
+      return res.status(400).json({ message: 'Name and email are required' });
+    }
+    
+    // Normalize email to lowercase — must match how employeeLogin queries it
+    const normalizedEmail = email.trim().toLowerCase();
     
     // Check if employee already exists
     const { Op } = require('sequelize');
     const existingEmployee = await User.findOne({ 
       where: {
         [Op.or]: [
-          { us_email: email },
-          { us_phone: phone },
-          { us_aadhaar: aadhaarNumber }
+          { us_email: normalizedEmail },
+          ...(phone ? [{ us_phone: phone }] : []),
+          ...(aadhaarNumber ? [{ us_aadhaar: aadhaarNumber }] : [])
         ]
       }
     });
@@ -139,29 +149,31 @@ const createEmployee = async (req, res) => {
     const employeeId = `EMP${timestamp}`;
     const employeeNumber = `E${Math.floor(1000 + Math.random() * 9000)}${timestamp.slice(-3)}`; // E + 4 digit number + 3 digits from timestamp
     
+    // Determine role — use form-submitted roleId, fall back to 'AGT'
+    const assignedRole = roleId || us_roid || 'AGT';
+
     // Create new user
     const user = await User.create({
       us_usid: employeeId,
       us_fname: name,
-      us_email: email,
-      us_phone: phone,
-      us_aadhaar: aadhaarNumber,
+      us_email: normalizedEmail,
+      us_phone: phone || null,
+      us_aadhaar: aadhaarNumber || null,
       us_usertype: 'employee',
-      us_roid: 'AGT', // Default role for employees
+      us_roid: assignedRole,
       us_coid: 'TRV', // Default company
       us_active: 1,
-      eby: req.user.us_usid,
-      mby: req.user.us_usid
+      us_eby: req.user.us_usid,
+      us_mby: req.user.us_usid
     });
     
-    // Create login credentials with default password
-    // bcrypt is already imported at the top
+    // Create login credentials — email stored lowercased to match login lookup
     const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(password || 'employee123', salt);
+    const hashedPassword = await bcrypt.hash((password || 'employee123').trim(), salt);
     
     await Login.create({
       lg_usid: employeeId,
-      lg_email: email,
+      lg_email: normalizedEmail,
       lg_passwd: hashedPassword,
       lg_salt: salt,
       lg_active: 1,
@@ -173,14 +185,14 @@ const createEmployee = async (req, res) => {
     const employee = await Employee.create({
       em_usid: employeeId,
       em_empno: employeeNumber,
-      em_dept: department,
-      em_salary: salary,
+      em_dept: department || null,
+      em_salary: salary || null,
       em_joindt: joinDate ? new Date(joinDate) : new Date(),
       em_status: 'ACTIVE',
-      em_address: address,
-      em_city: city,
-      em_state: state,
-      em_pincode: pincode,
+      em_address: address || null,
+      em_city: city || null,
+      em_state: state || null,
+      em_pincode: pincode || null,
       eby: req.user.us_usid,
       mby: req.user.us_usid
     });
@@ -198,6 +210,7 @@ const createEmployee = async (req, res) => {
       employee
     });
   } catch (error) {
+    console.error('createEmployee error:', error);
     res.status(500).json({ message: error.message });
   }
 };

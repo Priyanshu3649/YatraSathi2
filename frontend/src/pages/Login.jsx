@@ -41,15 +41,9 @@ const Login = () => {
     if (role === 'ADM') {
       navigate('/admin-dashboard');
     } else if (['AGT', 'ACC', 'HR', 'CC', 'MKT', 'MGT'].includes(role)) {
-      switch (role) {
-        case 'AGT': navigate('/employee/agent'); break;
-        case 'ACC': navigate('/employee/accounts'); break;
-        case 'HR': navigate('/employee/hr'); break;
-        case 'CC': navigate('/employee/callcenter'); break;
-        case 'MKT': navigate('/employee/marketing'); break;
-        case 'MGT': navigate('/employee/management'); break;
-        default: navigate('/employee/dashboard');
-      }
+      // All employee roles land on the unified employee dashboard
+      // EmployeeDashboard internally routes to the right sub-dashboard based on role
+      navigate('/employee/dashboard');
     } else {
       navigate('/customer/dashboard');
     }

@@ -1575,10 +1575,10 @@ const Billing = () => {
     
     // Set audit data from the selected bill
     setAuditData({
-      enteredOn: bill.createdOn || '',
-      enteredBy: bill.createdBy || '',
-      modifiedOn: bill.modifiedOn || '',
-      modifiedBy: bill.modifiedBy || '',
+      enteredOn: bill.createdOn || bill.entered_on || bill.edtm || '',
+      enteredBy: bill.createdBy || bill.entered_by || bill.eby || '',
+      modifiedOn: bill.modifiedOn || bill.modified_on || bill.mdtm || '',
+      modifiedBy: bill.modifiedBy || bill.modified_by || bill.mby || '',
       closedOn: bill.closedOn || '',
       closedBy: bill.closedBy || ''
     });
@@ -1621,7 +1621,7 @@ const Billing = () => {
       gst: '',
       surcharge: '',
     srvChg2: '',
-      enteredBy: '',
+      enteredBy: user?.us_usid || '',
       discount: '',
       gstType: 'EXCLUSIVE',
       amountReceived: '',
@@ -1638,8 +1638,8 @@ const Billing = () => {
     setPnrFetchStatus(null);
     
     setAuditData({
-      enteredOn: '',
-      enteredBy: user?.us_usid || 'ADMIN',
+      enteredOn: new Date().toLocaleString(),
+      enteredBy: user?.us_usid || '',
       modifiedOn: '',
       modifiedBy: '',
       closedOn: '',

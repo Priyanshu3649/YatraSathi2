@@ -230,9 +230,9 @@ function App() {
                         <Route path="/audit" element={<RoleBasedRoute requiredRole="ADM"><AuditTrail /></RoleBasedRoute>} />
                         <Route path="/audit/retention" element={<RoleBasedRoute requiredRole="ADM"><AuditRetentionConfig /></RoleBasedRoute>} />
 
-                        {/* Employee Routes with Role-Based Access Control */}
-                        <Route path="/employee/dashboard" element={<RoleBasedRoute requiredModule="employee"><EmployeeDashboard /></RoleBasedRoute>} />
-                        <Route path="/employee/*" element={<RoleBasedRoute requiredModule="employee"><EmployeeDashboard /></RoleBasedRoute>} />
+                        {/* Employee Routes — accessible to all employee roles (AGT, ACC, HR, CC, MKT, MGT) */}
+                        <Route path="/employee/dashboard" element={<ProtectedRoute><EmployeeDashboard /></ProtectedRoute>} />
+                        <Route path="/employee/*" element={<ProtectedRoute><EmployeeDashboard /></ProtectedRoute>} />
 
                         {/* Customer Portal Routes */}
                         <Route path="/customer/booking/new" element={<BookingForm />} />

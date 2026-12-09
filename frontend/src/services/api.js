@@ -1176,22 +1176,18 @@ export const employeeAPI = {
 
   // Create employee (admin only) - handles both regular data and file uploads
   createEmployee: async (employeeData) => {
-    const formData = new FormData();
-
-    // Append all fields to FormData for multipart upload
-    Object.keys(employeeData).forEach(key => {
-      if (employeeData[key] !== null && employeeData[key] !== undefined) {
-        formData.append(key, employeeData[key]);
-      }
-    });
+    // Send as JSON — the backend route uses express.json() not multer,
+    // so multipart/form-data would result in an empty req.body.
+    // Photo uploads (if any) should be handled via a separate endpoint.
+    const { photo, ...jsonData } = employeeData; // strip the File object if present
 
     const response = await fetch(`${API_BASE_URL}/employees`, {
       method: 'POST',
       headers: {
-        // Don't set Content-Type header - let browser set it with boundary
+        'Content-Type': 'application/json',
         'Authorization': `Bearer ${localStorage.getItem('token')}`
       },
-      body: formData
+      body: JSON.stringify(jsonData)
     });
 
     const data = await response.json();

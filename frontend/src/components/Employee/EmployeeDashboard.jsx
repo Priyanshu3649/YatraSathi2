@@ -144,7 +144,9 @@ const EmployeeDashboard = () => {
         {/* Content area */}
         <div className="erp-center-content" style={{ overflowY: 'auto' }}>
           <Routes>
+            {/* /employee/dashboard and /employee/ both redirect to role's default landing */}
             <Route path="/" element={<Navigate to={defaultRoute} replace />} />
+            <Route path="/dashboard" element={<Navigate to={defaultRoute} replace />} />
             <Route path="/agent" element={<AgentDashboard />} />
             <Route path="/accounts" element={<AccountsDashboard />} />
             <Route path="/hr" element={<HRDashboard />} />
