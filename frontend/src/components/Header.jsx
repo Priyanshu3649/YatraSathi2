@@ -85,6 +85,8 @@ const Header = () => {
                     <li><Link to="/payments" className={isActive('/payments') ? 'active' : ''}>Payments</Link></li>
                     <li><Link to="/billing" className={isActive('/billing') ? 'active' : ''}>Billing</Link></li>
                     <li><Link to="/reports" className={isActive('/reports') ? 'active' : ''}>Reports</Link></li>
+                    <li><Link to="/admin/customers-list" className={isActive('/admin/customers-list') ? 'active' : ''}>Customers</Link></li>
+                    <li><Link to="/admin/station-boys" className={isActive('/admin/station-boys') ? 'active' : ''}>Station Boys</Link></li>
                   </>
                 )}
 

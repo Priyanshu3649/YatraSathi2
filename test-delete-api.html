@@ -27,7 +27,7 @@
                 });
                 
                 if (!loginResponse.ok) {
-                    resultDiv.innerHTML = 'Login failed: ' + await loginResponse.text();
+                    resultDiv.textContent = 'Login failed: ' + await loginResponse.text();
                     return;
                 }
                 
@@ -43,7 +43,7 @@
                 });
                 
                 if (!bookingsResponse.ok) {
-                    resultDiv.innerHTML += 'Failed to get bookings: ' + await bookingsResponse.text();
+                    resultDiv.appendChild(document.createTextNode('Failed to get bookings: ' + await bookingsResponse.text()));
                     return;
                 }
                 

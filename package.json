@@ -45,6 +45,7 @@
   "devDependencies": {
     "@faker-js/faker": "^9.9.0",
     "jest": "^30.3.0",
+    "kryptheon": "^0.1.94",
     "nodemon": "^3.1.10",
     "sequelize-cli": "^6.6.5"
   }
